@@ -1,0 +1,5 @@
+# Parede de tijolos azuis vitrificados - painel modular, baixo poliametro.
+wall = box(6.0, 4.2, 0.45, z0=0) | bevel(all, 0.03, segs=2) | mat("glaze", color=(16,54,92), roughness=0.22, metallic=0.08)
+light("area", at=(-5,-6,8), look=(0,1.5,0), power=700, size=2)
+camera((7,-5,3.5), (0,1.5,0), fov=40)
+render(size=(900,700), spp=28)
