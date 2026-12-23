@@ -1,0 +1,9 @@
+name = "babilonia-cinematic"
+main = "worker-cinematic.js"
+compatibility_date = "2026-01-01"
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
