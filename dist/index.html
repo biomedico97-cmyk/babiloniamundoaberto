@@ -29,7 +29,7 @@ html,body,#view,#hud,#touch,#interact{user-select:none;-webkit-user-select:none;
 <button id="npc-call" hidden aria-label="Responder ao personagem"><span id="npc-call-name"></span><span id="npc-call-text"></span><small>Toque para responder</small></button><aside id="journal" hidden aria-label="Conversa"><h2 id="journal-title"></h2><div id="journal-role" hidden></div><p id="journal-text" aria-live="polite"></p><button id="npc-replay" hidden>Ouvir fala</button><button id="buy" hidden></button><div id="dialogue-choices"></div><p id="purchase-status" role="status" style="margin:8px 0"></p><button id="close-journal">Continuar</button></aside>
 <div id="panel" data-mode="home" aria-label="Menu do jogo">
  <div class="living-cover" aria-hidden="true"><div class="living-city"></div><video id="cover-video" class="cover-clip" muted playsinline preload="auto" poster="./assets/menu-babylon.webp" src="./assets/babylon.mp4"></video><video id="cover-video-next" class="cover-clip" muted playsinline preload="auto" src="./assets/babylon.mp4"></video><div class="cover-haze"></div></div><section class="intro">
-  <header class="brand-block"><div id="menu-context" class="menu-context">A história de Daniel</div><h1 id="intro-title">Babilônia</h1><p id="intro-description">Explore a cidade de Nabucodonosor e descubra o mundo de Daniel.</p><div class="title-rule"></div></header>
+  <header class="brand-block"><div id="menu-context" class="menu-context">BABILÔNIA 6.0 — BOB CINEMATIC</div><h1 id="intro-title">Babilônia</h1><p id="intro-description">Explore o Salão do Trono de Nabucodonosor com arquitetura monumental, colunas douradas, leões alados e iluminação cinematográfica.</p><div class="title-rule"></div></header>
   <button id="menu-back" hidden>Voltar ao menu</button>
   <div id="menu-main" class="menu-page">
    <button id="start" class="primary" disabled>Carregando mundo…</button>
@@ -59,9 +59,9 @@ html,body,#view,#hud,#touch,#interact{user-select:none;-webkit-user-select:none;
   </div>
   <div id="error" role="status"></div><p id="menu-status" class="menu-small" role="status"></p>
  </section>
- <footer class="menu-footer">EDIÇÃO 5.4 · MULTIPLAYER</footer>
+  <footer class="menu-footer">EDIÇÃO 6.0 · BOB CINEMATIC · MULTIPLAYER</footer>
 </div>
 <div id="cinematic-overlay" hidden><div class="cinema-top"></div><div class="cinema-bottom"></div><div id="cinematic-caption"></div><button id="cinematic-skip">Pular introdução · Esc</button></div>
 <script type="module" src="./menu-ui.js"></script>
-<script type="module">import('./engine.js?v=547').catch(error=>{console.error(error);document.getElementById('error').textContent='Falha ao carregar o mundo: '+(error.message||error);document.getElementById('start').textContent='Recarregar jogo';document.getElementById('start').disabled=false;document.getElementById('start').onclick=()=>location.reload();});</script>
+<script type="module">import('./engine.js?v=600').catch(error=>{console.error(error);document.getElementById('error').textContent='Falha ao carregar o mundo: '+(error.message||error);document.getElementById('start').textContent='Recarregar jogo';document.getElementById('start').disabled=false;document.getElementById('start').onclick=()=>location.reload();});</script>
 <script type="module" src="./cover-loop.js?v=550"></script></body></html>
