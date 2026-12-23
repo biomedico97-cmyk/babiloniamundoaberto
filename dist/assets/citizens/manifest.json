@@ -1,0 +1,110 @@
+[
+  {
+    "id": "date-merchant",
+    "role": "Mercador de tâmaras",
+    "age": "adult",
+    "height": 1.72,
+    "file": "date-merchant.glb",
+    "triangles": 16140,
+    "bytes": 830408
+  },
+  {
+    "id": "weaver",
+    "role": "Tecelã",
+    "age": "adult",
+    "height": 1.61,
+    "file": "weaver.glb",
+    "triangles": 16588,
+    "bytes": 835908
+  },
+  {
+    "id": "potter",
+    "role": "Oleiro",
+    "age": "adult",
+    "height": 1.77,
+    "file": "potter.glb",
+    "triangles": 17027,
+    "bytes": 873892
+  },
+  {
+    "id": "grandfather",
+    "role": "Ancião",
+    "age": "elder",
+    "height": 1.65,
+    "file": "grandfather.glb",
+    "triangles": 16140,
+    "bytes": 840340
+  },
+  {
+    "id": "grandmother",
+    "role": "Anciã",
+    "age": "elder",
+    "height": 1.53,
+    "file": "grandmother.glb",
+    "triangles": 16587,
+    "bytes": 823412
+  },
+  {
+    "id": "apprentice",
+    "role": "Aprendiz de escriba",
+    "age": "teen",
+    "height": 1.53,
+    "file": "apprentice.glb",
+    "triangles": 17027,
+    "bytes": 856044
+  },
+  {
+    "id": "young-girl",
+    "role": "Jovem moradora",
+    "age": "teen",
+    "height": 1.49,
+    "file": "young-girl.glb",
+    "triangles": 17260,
+    "bytes": 877324
+  },
+  {
+    "id": "boy",
+    "role": "Menino",
+    "age": "child",
+    "height": 1.17,
+    "file": "boy.glb",
+    "triangles": 17260,
+    "bytes": 866768
+  },
+  {
+    "id": "girl",
+    "role": "Menina",
+    "age": "child",
+    "height": 1.13,
+    "file": "girl.glb",
+    "triangles": 17028,
+    "bytes": 859800
+  },
+  {
+    "id": "porter",
+    "role": "Carregador",
+    "age": "adult",
+    "height": 1.85,
+    "file": "porter.glb",
+    "triangles": 17260,
+    "bytes": 889276
+  },
+  {
+    "id": "water-carrier",
+    "role": "Carregadora de água",
+    "age": "adult",
+    "height": 1.65,
+    "file": "water-carrier.glb",
+    "triangles": 16587,
+    "bytes": 837932
+  },
+  {
+    "id": "watchman",
+    "role": "Vigia da cidade",
+    "age": "adult",
+    "height": 1.8,
+    "file": "watchman.glb",
+    "triangles": 15908,
+    "bytes": 824060
+  }
+]

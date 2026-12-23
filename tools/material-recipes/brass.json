@@ -1,0 +1,13 @@
+{
+ "size": 768,
+ "story": "Palace ornament, polished cast yellow copper alloy kept clean by servants, lightly darkened by air and handling rather than neglected. Subtle oxidation in fine pits and polishing lines, no iron rust.",
+ "maps":"maps",
+ "bbox_size":[1,1,1],
+ "physical_scale":false,
+ "wear":"light",
+ "height_normal_strength":2.8,
+ "layers":[
+  {"name":"polished bronze-gold alloy","material":"brass","params":{"color":[0.92,0.76,0.44],"roughness":0.34,"tarnish":0.18,"seed":19}},
+  {"name":"natural polish variation","adjust":{"brightness":0.025},"mask":{"source":"noise","scale":10,"octaves":2,"seed":41,"levels":[0.43,0.7]}}
+ ]
+}

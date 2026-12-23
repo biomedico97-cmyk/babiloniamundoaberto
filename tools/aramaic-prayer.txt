@@ -1,0 +1,17 @@
+Text: Biblical Aramaic, Daniel 2:20–22 (public-domain Masoretic text).
+Pronunciation: approximate phonetic reconstruction, eSpeak NG Arabic voice, NOT a native speaker.
+Daniel 2:20 (beginning of blessing):
+לֶהֱוֵא שְׁמֵהּ דִּי־אֱלָהָא מְבָרַךְ מִן־עָלְמָא וְעַד־עָלְמָא דִּי חָכְמְתָא וּגְבוּרְתָא דִּי לֵהּ־הִיא
+eSpeak ar+m3 pitch 34 speed 118:
+[[laha'wa: S@'me: di: Ela'ha: m@va'ra:x min 'alma: v@'ad 'alma: di: xoxm@'ta: u:gvur'ta: di: le:h hi:]]
+Daniel 2:21:
+וְהוּא מְהַשְׁנֵא עִדָּנַיָּא וְזִמְנַיָּא מְהַעְדֵּה מַלְכִין וּמְהָקֵים מַלְכִין יָהֵב חָכְמְתָא לְחַכִּימִין וּמַנְדְּעָא לְיָדְעֵי בִינָה
+eSpeak ar+m2 pitch 39 speed 122:
+[[v@hu: m@haS'ne: idda'najja: v@zimna'jja: m@ha'de: mal'xi:n u:m@ha'ke:m mal'xi:n ja'he:v xoxm@'ta: l@xxakki:mi:n u:mand@'a: l@ja:d@'e: bi:'na:]]
+Daniel 2:22:
+הוּא גָּלֵא עַמִּיקָתָא וּמְסַתְּרָתָא יָדַע מָה בַחֲשׁוֹכָא וּנְהוֹרָא עִמֵּהּ שְׁרֵא
+eSpeak ar+f2 pitch 48 speed 117:
+[[hu: ga:'le: ammi:qa'ta: u:m@sattera'ta: ja'da: ma: va:xaSo:'xa: u:n@ho:'ra: im'me: S@'re:]]
+
+Reference: https://mova.elamur.ai/free/en/docs/languages/afro-asiatic/arc/arc/texts/
+Mix: python tools/bake_ambience.py verse20.wav verse21.wav verse22.wav

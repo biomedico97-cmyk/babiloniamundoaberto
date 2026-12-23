@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "gaussian-splat-lite": "2.0.0",
+    "three": "0.188.0"
+  },
+  "type": "module"
+}

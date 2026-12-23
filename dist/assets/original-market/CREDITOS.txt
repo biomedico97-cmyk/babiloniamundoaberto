@@ -1,0 +1,28 @@
+BABILÔNIA — O IMPÉRIO DOS SEGREDOS 0.5.1
+Texturas originais do projeto: atlas de materiais e arte principal gerados para o jogo.
+Base anatômica da cabeça: MakeHuman base mesh hm08, CC0 1.0.
+https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+Copyright holders: Data Collection AB, Joel Palmius, Jonas Hauquier. Modificada por extração de cabeça e couro cabeludo.
+HDRI: "Kloofendal 48d Partly Cloudy (Pure Sky)" — Greg Zaal e Jarod Guest, Poly Haven, CC0.
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+
+Modelos 3D de arquitetura (CC0 1.0, Mint; aproximações artísticas, não levantamentos arqueológicos):
+https://mint.gg/free-3d-models/desert-adobe-house
+https://mint.gg/free-3d-models/egyptian-village-house
+Objetos PBR (CC0 1.0, Poly Haven; texturas 1K):
+https://polyhaven.com/a/brass_vase_02
+https://polyhaven.com/a/ceramic_pot
+https://polyhaven.com/a/wicker_basket_02
+Licença: https://creativecommons.org/publicdomain/zero/1.0/
+
+V0.4: MakeHuman base, targets masculino jovem, rig e pesos default, CC0; redução a 22 ossos e vestuário/animacões originais. https://github.com/makehumancommunity/makehuman
+Texturas de pele: Aksel Skin (Mindfront) e Light Skin Male Bronze (Margaret Toigo), CC0, pacote Skins 02. https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+Modelos de monumentos (Mint, CC0; interpretações artísticas): https://mint.gg/free-3d-models/hanging-gardens-of-babylon e https://mint.gg/free-3d-models/ziggurat-of-ur
+
+Portão de Ishtar na v0.4.1: modelo fornecido pelo usuário, criado no Tencent Hunyuan 3D (20261220023700_78e8493f.glb). Cópias derivadas para este projeto: GLB otimizado e malha de compatibilidade Canvas.
+
+V0.5: tamareiras e adereços de mercado originais gerados por malhas parametrizadas, sem download de novos modelos externos.
+
+Daniel: GLB autoral fornecido pelo usuário, criado no Tencent Hunyuan 3D. Malha otimizada, esqueleto e animação adaptados ao projeto.
+
+Portado para o laboratório de renderização 1.9 a partir da versão 9 do projeto original (commit 7a610f4bc0261020cbe80eefc49291021dea11be): preserva geometria e disposição; texturas JPEG/WebP redimensionadas para navegação móvel. Os arquivos originais permanecem no projeto de origem.

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172721"><title>Babilônia — A História de Daniel</title>
+
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#192622;color:#fff8e8;font:15px/1.4 system-ui, sans-serif}button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,select:focus-visible{outline:2px solid #f5d38a}canvas{display:block;touch-action:none;position:absolute;inset:0;width:100%;height:100%}#view{position:absolute;inset:0}#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,3vw,36px);background:linear-gradient(180deg,#101a17a0,transparent 24%,transparent 80%,#101a17b0)}#brand{letter-spacing:.24em;font-size:13px;color:#f8d68d;font-weight:700}#area{font-family:Georgia,serif;font-size:clamp(22px,4vw,38px);letter-spacing:-.02em;text-shadow:0 2px 8px #102014}#bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}#stats{font-size:13px;color:#fff1d7;text-shadow:0 1px 5px #000}#actions{display:flex;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}button,select{border:1px solid #dfc2875c;background:#182720ca;border-radius:5px;padding:9px 13px;backdrop-filter:blur(10px)}button:hover{background:#345041}#panel{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 70% 50%,transparent,#111d18b5 70%);padding:20px}#panel[hidden]{display:none}.intro{max-width:570px;padding:28px;align-self:center;margin-right:auto;margin-left:6vw;text-shadow:0 2px 20px #131a15}.eyebrow{color:#edc67b;font-weight:bold;letter-spacing:.21em;font-size:13px}h1{font:clamp(44px,7.3vw,92px)/.94 Georgia,serif;margin:16px 0 22px;letter-spacing:-.055em;font-weight:normal}h1 em{color:#efcb8e;font-style:italic}p{max-width:440px;margin:0 0 25px;color:#f2eadd;font-size:16px}.primary{background:#e5bf79;color:#202a22;border:1px solid #ffe2a5;font-weight:700;padding:14px 25px;min-width:180px;text-shadow:none}.primary:hover{background:#f6d99d}#error{color:#ffe4b4;max-width:450px;font-size:14px;margin-top:14px}#hint{position:absolute;top:50%;left:50%;transform:translate(-50%,28px);background:#131f1be3;border:1px solid #c9ae7a65;border-radius:4px;padding:8px 14px;pointer-events:none;font-size:14px;text-align:center}#hint[hidden]{display:none}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border:1px solid #fff9e8;border-radius:50%;box-shadow:0 0 4px #000;pointer-events:none}#journal{position:absolute;right:20px;top:100px;width:min(340px,calc(100% - 40px));padding:20px;background:#14251fe8;border:1px solid #bd9d66;border-radius:8px;box-shadow:0 12px 50px #0006}#journal h2{font:26px Georgia,serif;margin:0 0 10px}#journal p{font-size:15px;margin-bottom:15px}#journal[hidden]{display:none}#touch{position:absolute;bottom:94px;left:22px;display:none;grid-template-columns:repeat(3,48px);gap:5px;pointer-events:auto}#touch button{padding:8px;height:48px;font-size:21px;touch-action:none}#touch .up{grid-column:2}#touch .left{grid-column:1}#interact{position:absolute;bottom:110px;right:23px;display:none;pointer-events:auto}@media(pointer:coarse){#touch{display:grid}#interact{display:block}#hud{padding:16px}#bar{align-items:end}#stats{max-width:120px}#keys{display:none}.intro{margin-left:0;padding:12px}#actions button,#actions select{padding:8px}}@media(max-width:600px){#area{font-size:24px}#actions{max-width:65%}#brand{font-size:11px}}
+html,body,#view,#hud,#touch,#interact{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#touch button,#interact{touch-action:none;-webkit-tap-highlight-color:transparent}#touch button:active{background:#997840}
+@media(pointer:coarse){#bar{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}#actions{max-width:100%;gap:5px}#touch{bottom:138px;left:16px;grid-template-columns:repeat(3,43px);gap:5px}#touch button{height:43px;padding:6px;font-size:19px}#interact{bottom:145px;right:16px}#stats{font-size:11px}#actions button,#actions select{font-size:12px;padding:7px 9px}#hud{padding-bottom:max(15px,env(safe-area-inset-bottom))}}
+#zone{border-color:#e3b760;color:#f9da98}#movement-actions{display:none;position:absolute;right:16px;bottom:198px;gap:6px;pointer-events:auto}#movement-actions button{touch-action:none;user-select:none;-webkit-user-select:none;padding:12px 14px}#movement-actions button:active{background:#997840}@media(pointer:coarse){#movement-actions{display:flex}}
+#map-toggle{position:absolute;right:clamp(12px,3vw,32px);top:clamp(14px,3vw,32px);padding:4px;background:#17271fee;border:1px solid #dfc2878c;z-index:3;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:7px;font-size:11px}#map-toggle canvas{position:relative;width:112px;height:112px;inset:auto;border-radius:3px;touch-action:auto}#city-map-dialog{position:absolute;z-index:10;top:50%;left:50%;transform:translate(-50%,-50%);width:min(94vw,500px);max-height:92vh;overflow:auto;background:#182a24f7;border:1px solid #d8bf83;border-radius:12px;padding:14px;box-shadow:0 15px 80px #000a}#city-map-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}#city-map-dialog h2{font:26px Georgia;margin:0}#city-map-dialog canvas{position:relative;inset:auto;width:100%;height:auto;border-radius:5px;aspect-ratio:1/1}#city-map-dialog p{font-size:12px;color:#e6d7b7;margin:6px 0 0;line-height:1.4}@media(max-width:600px){#map-toggle canvas{width:90px;height:90px}#map-toggle{right:12px;top:13px}#area{max-width:calc(100vw - 138px)}}
+#gaussian{position:absolute;right:clamp(12px,3vw,32px);top:clamp(14px,3vw,32px);z-index:3;font-size:13px;pointer-events:auto}#gaussian[aria-pressed="true"]{background:#685229;border-color:#ebc480}@media(max-width:600px){#gaussian{top:66px;right:12px;font-size:12px;padding:8px 10px}}
+#npc-call{position:absolute;z-index:5;top:24%;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 28px));padding:12px 16px;text-align:left;background:#12231fec;border-color:#b49a63;box-shadow:0 6px 24px #0005;line-height:1.4}
+#npc-call-name{display:block;color:#edcb80;font-weight:650;font-size:14px}#npc-call-text{display:block;font-size:16px;margin:4px 0}#npc-call small{color:#dbc9a3}
+#journal{z-index:6;max-height:calc(100dvh - 125px);overflow:auto;overscroll-behavior:contain}
+#journal-role{font-size:13px;color:#d7c49a;margin:-5px 0 12px}#dialogue-choices{display:flex;flex-direction:column;gap:7px;margin:8px 0}
+#dialogue-choices button,#buy{min-height:44px;text-align:left;font-size:15px}#buy{background:#745b2e;width:100%}#close-journal{margin-top:7px}
+#objective{color:#efcb8e;font-size:13px;max-width:240px;margin-top:5px}
+@media(max-width:600px){#journal{top:85px;right:12px;left:12px;width:auto;padding:16px;max-height:calc(100dvh - 105px)}#npc-call{top:22%}}
+</style>
+<link rel="stylesheet" href="./menu.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="stylesheet" href="./cinematic.css"></head><body class="game-menu-open">
+<div id="view" aria-label="Ambiente 3D interativo"></div>
+<div id="hud"><div><div id="brand">BABILÔNIA</div><div id="area">Babilônia</div><div id="wallet" hidden style="font-size:13px;color:#efcb8e"></div><div id="objective" hidden></div><div id="arcane-status" hidden style="font-size:13px;color:#c0e7f5;text-shadow:0 1px 4px #000">Fenda arcana · aproxime-se ou toque em Atravessar (T)</div></div><div id="bar"><div id="stats"><div id="metric">Carregando motor gráfico…</div><div id="keys">WASD · mover &nbsp; mouse · olhar &nbsp; Shift · correr &nbsp; Espaço · pular/emergir &nbsp; C · mergulhar &nbsp; E · explorar · P · portal</div></div><div id="actions"><select id="quality" aria-label="Qualidade gráfica"><option value="balanced">Equilibrado</option><option value="high">Alta</option><option value="low">Leve</option></select><select id="zone" aria-label="Local"><option value="city" selected>Cidade</option><option value="market">Mercado</option><option value="gardens">Jardins</option><option value="palace">Palácio</option></select><button id="dive" hidden aria-pressed="false">Mergulhar</button><button id="camera-mode">Câmera: 3ª</button><button id="arcane" hidden aria-pressed="false">Abrir portal</button><button id="arcane-cross" hidden>Atravessar</button><button id="time">Anoitecer</button><button id="sound">Som: desligado</button><button id="menu">Menu</button></div></div></div>
+<button id="gaussian" hidden aria-pressed="false">Gaussian: desligado</button><button id="map-toggle" hidden aria-label="Abrir mapa da cidade"><canvas id="minimap" width="160" height="160"></canvas><span>Mapa</span></button><aside id="city-map-dialog" hidden><header><h2>Mapa da cidade</h2><button id="close-map">Fechar</button></header><canvas id="city-map-canvas" width="440" height="440"></canvas><p>Azul: palácio · Verde: jardins · Terracota: mercado · Bege claro: terrenos reservados. A seta marca Daniel.</p></aside><div id="cross" hidden></div><div id="hint" hidden></div>
+<div id="touch" hidden><button class="up" data-key="KeyW" aria-label="Avançar">↑</button><button class="left" data-key="KeyA" aria-label="Esquerda">←</button><button data-key="KeyS" aria-label="Recuar">↓</button><button data-key="KeyD" aria-label="Direita">→</button></div><button id="interact" hidden>Explorar</button><div id="movement-actions" hidden><button data-key="ShiftLeft" aria-label="Correr">Correr</button><button data-key="Space" aria-label="Pular">Pular</button></div>
+<button id="npc-call" hidden aria-label="Responder ao personagem"><span id="npc-call-name"></span><span id="npc-call-text"></span><small>Toque para responder</small></button><aside id="journal" hidden aria-label="Conversa"><h2 id="journal-title"></h2><div id="journal-role" hidden></div><p id="journal-text" aria-live="polite"></p><button id="npc-replay" hidden>Ouvir fala</button><button id="buy" hidden></button><div id="dialogue-choices"></div><p id="purchase-status" role="status" style="margin:8px 0"></p><button id="close-journal">Continuar</button></aside>
+<div id="panel" data-mode="home" aria-label="Menu do jogo">
+ <section class="intro">
+  <header class="brand-block"><div id="menu-context" class="menu-context">A história de Daniel</div><h1 id="intro-title">Babilônia</h1><p id="intro-description">Explore a cidade de Nabucodonosor e descubra o mundo de Daniel.</p><div class="title-rule"></div></header>
+  <button id="menu-back" hidden>Voltar ao menu</button>
+  <div id="menu-main" class="menu-page">
+   <button id="start" class="primary" disabled>Carregando mundo…</button>
+   <p id="menu-save-info" hidden></p>
+   <button id="new-game" hidden>Novo jogo</button>
+   <button id="open-settings">Configurações</button>
+   <button id="open-controls">Controles</button>
+   <button id="save-exit" hidden>Salvar e voltar ao início</button>
+  </div>
+  <div id="menu-settings" class="menu-page" hidden>
+   <h2 class="menu-heading">Configurações</h2>
+   <div class="menu-options">
+    <label class="setting-row">Qualidade gráfica<select id="menu-quality"><option value="low">Leve</option><option value="balanced">Equilibrado</option><option value="high">Alta</option></select></label>
+    <label class="setting-row">Som ambiente e vozes<input type="checkbox" id="menu-audio" checked></label>
+    <label class="setting-row">Câmera<select id="menu-camera"><option value="third">3ª pessoa</option><option value="first">1ª pessoa</option></select></label>
+   </div>
+   <p class="menu-small">As configurações ficam salvas neste navegador.</p>
+  </div>
+  <div id="menu-controls" class="menu-page" hidden>
+   <h2 class="menu-heading">Controles</h2>
+   <ul class="key-list"><li>Mover <kbd>W A S D</kbd></li><li>Olhar <kbd>Mouse</kbd></li><li>Correr <kbd>Shift</kbd></li><li>Pular / emergir <kbd>Espaço</kbd></li><li>Mergulhar <kbd>C</kbd></li><li>Explorar / conversar <kbd>E</kbd></li><li>Menu <kbd>Esc</kbd></li></ul>
+   <p class="menu-small">No celular, use os botões de movimento e arraste o cenário para olhar.</p>
+  </div>
+  <div id="menu-confirm" class="menu-page" hidden>
+   <h2 class="menu-heading">Iniciar um novo jogo?</h2><p class="menu-small">O progresso salvo neste navegador será substituído. Esta ação não pode ser desfeita.</p>
+   <button id="confirm-new">Iniciar novo jogo</button><button id="cancel-new">Cancelar</button>
+  </div>
+  <div id="error" role="status"></div><p id="menu-status" class="menu-small" role="status"></p>
+ </section>
+ <footer class="menu-footer">EDIÇÃO 4.1</footer>
+</div>
+<div id="cinematic-overlay" hidden><div class="cinema-top"></div><div class="cinema-bottom"></div><div id="cinematic-caption"></div><button id="cinematic-skip">Pular introdução · Esc</button></div>
+<script type="module" src="./menu-ui.js"></script>
+<script type="module" src="./engine.js?v=53"></script>
+</body></html>
