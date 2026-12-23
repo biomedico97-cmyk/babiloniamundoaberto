@@ -1,4 +1,4 @@
-import {createIntroScore} from './intro-score.js';
+import {createIntroScore} from './intro-score.js?v=542';
 import * as T from './vendor/three.module.js';
 export function createCinematic(camera,canvas,onStop, soundEnabled=()=>true){
  const overlay=document.getElementById('cinematic-overlay'),caption=document.getElementById('cinematic-caption');
@@ -7,7 +7,7 @@ export function createCinematic(camera,canvas,onStop, soundEnabled=()=>true){
  {p:[0,26,112],q:[8,19,76],a:[0,4,65],b:[24,5,62],text:'Os jardins do reino'},
  {p:[8,19,76],q:[0,25,10],a:[24,5,62],b:[24,5,-24],text:'O caminho para o palácio'},
  {p:[0,25,10],q:[0,8,151],a:[24,5,-24],b:[0,1.5,144],text:'A história de Daniel começa'}];
- const voice=new Audio('./assets/voices/intro-pt-BR.mp3');voice.preload='auto';voice.volume=.9;
+ const voice=new Audio('./assets/voices/intro-pt-BR.mp3');voice.preload='auto';voice.volume=.78;
  const subtitles=[[0,3.7,'Às margens do Eufrates, ergue-se Babilônia.'],[3.7,7.3,'Uma cidade de ouro, poder e mistérios.'],[7.3,11.4,'Sob o reinado de Nabucodonosor, um jovem chamado Daniel'],[11.4,15.1,'enfrentará desafios capazes de transformar o destino de um império.'],[15.7,18.1,'Sua jornada começa agora.']];
  const score=createIntroScore();
  let elapsed=0,active=false;const v=new T.Vector3(),w=new T.Vector3();

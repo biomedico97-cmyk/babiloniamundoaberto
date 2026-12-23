@@ -1,6 +1,6 @@
 import {createMultiplayer} from './multiplayer.js';
 import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js';
-import {createCinematic} from "./cinematic.js";
+import {createCinematic} from "./cinematic.js?v=542";
 import * as THREE from './vendor/three.module.js';
 import {createPoolWater,poolStone,poolLightGLSL} from './pool-water.js?v=41';
 import {loadStaticGLB} from './vendor/static-glb.js';
