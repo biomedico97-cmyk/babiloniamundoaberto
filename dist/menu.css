@@ -1,0 +1,59 @@
+/* Babilônia title screen — original CSS equivalents of Magic UI BlurFade and
+   ShimmerButton. No React, runtime animation dependency, or extra WebGL passes. */
+:root{--menu-gold:#e7c28a;--menu-ivory:#f8efdc;--menu-ink:#121c19;--menu-muted:#c7bda6}
+body.game-menu-open #hud,body.game-menu-open #map-toggle,body.game-menu-open #gaussian,body.game-menu-open #cross,body.game-menu-open #hint,body.game-menu-open #touch,body.game-menu-open #interact,body.game-menu-open #movement-actions,body.game-menu-open #journal,body.game-menu-open #npc-call,body.game-menu-open #city-map-dialog{visibility:hidden;pointer-events:none}
+#panel{position:absolute;inset:0;z-index:20;display:flex;align-items:center;overflow:auto;overscroll-behavior:contain;padding:clamp(28px,6vw,96px);background:#15211d url('./assets/menu-babylon.webp') 60% center/cover no-repeat;isolation:isolate;scrollbar-width:thin}
+#panel:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,17,.97) 0%,rgba(12,19,17,.83) 26%,rgba(12,19,17,.35) 60%,rgba(12,19,17,.08) 100%),linear-gradient(0deg,#0c1515c5,transparent 38%)}
+#panel[data-mode="pause"]{background:transparent}
+#panel[data-mode="pause"]:before{background:linear-gradient(90deg,#101c19f5,#101c19a8 54%,#101c1945),linear-gradient(0deg,#0c1515c5,transparent 45%)}
+#panel .intro{width:min(460px,100%);max-width:none;margin:0;padding:0;align-self:center;min-width:0;text-shadow:none}
+#panel .brand-block{margin:0 0 36px}
+#panel .menu-context{font-size:13px;letter-spacing:.25em;text-transform:uppercase;color:var(--menu-gold);font-weight:650;margin:0 0 13px}
+#panel h1{font-family:Georgia,'Times New Roman',serif;font-weight:400;color:var(--menu-ivory);font-size:clamp(49px,6.7vw,99px);line-height:.92;letter-spacing:-.055em;margin:0 0 20px;text-transform:uppercase;text-shadow:0 4px 28px #060b07aa}
+#panel #intro-description{color:#ded5c2;font-size:15px;line-height:1.65;margin:0;max-width:340px}
+#panel .title-rule{height:1px;width:78px;background:linear-gradient(90deg,#e7bb77,#8d663d00);margin:21px 0 0}
+#panel .menu-page{display:grid;gap:10px;max-width:350px}
+#panel button{font-family:inherit;min-height:50px;letter-spacing:.01em;border:1px solid #ad915b55;background:#141f1cce;backdrop-filter:none;border-radius:3px;color:var(--menu-ivory);padding:13px 18px;font-weight:500;text-align:left;transition:background .2s,border-color .2s,transform .2s;position:relative;overflow:hidden;font-size:16px}
+#panel button:hover:not(:disabled){border-color:#e8c78e;background:#25342c;transform:translateX(3px)}
+#panel button:active:not(:disabled){transform:translateX(2px) scale(.99)}
+#panel button:disabled{opacity:.59;cursor:not-allowed}
+#panel #start{font-weight:700;color:#172018;border-color:#f6dba4;background:linear-gradient(112deg,#f0d3a0,#cfa56a);box-shadow:0 6px 28px #0005;text-align:left;padding:15px 18px;min-height:55px}
+#panel #start:after{content:"";position:absolute;inset:-120% auto -120% -45%;width:28%;transform:rotate(20deg);background:linear-gradient(90deg,transparent,#fff8e175,transparent);animation:menu-shimmer 5s ease-in-out infinite;pointer-events:none}
+#panel #start:disabled:after{display:none}
+#panel #start:hover:not(:disabled){background:#f6dca7}
+#panel #menu-save-info{color:#c9b997;font-size:13px;line-height:1.35;margin:-3px 0 3px}
+#panel .menu-heading{font:30px Georgia,serif;color:var(--menu-ivory);margin:0 0 10px}
+#panel .menu-options{display:grid;gap:16px;padding:12px 0}
+#panel .setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;min-height:44px}
+#panel select{min-width:130px;max-width:55%;min-height:44px;background:#172720;border:1px solid #bda06d80;border-radius:3px;font-size:15px;color:var(--menu-ivory)}
+#panel input[type=checkbox]{width:23px;height:23px;accent-color:#e7c28a;cursor:pointer}
+#panel #menu-back{position:static;width:100%;min-height:43px;margin:0 0 14px;max-width:350px;background:transparent;border-color:#ad915b55}
+#panel .key-list{display:grid;gap:10px;margin:2px 0 12px;padding:0;list-style:none;font-size:15px}
+#panel .key-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#e5daca}
+#panel kbd{font:13px system-ui,sans-serif;color:var(--menu-gold);border:1px solid #ad915b55;border-radius:3px;background:#16251e;padding:4px 8px;text-align:center}
+#panel .menu-small{font-size:13px;color:var(--menu-muted);line-height:1.5;margin:0}
+#panel #error{font-size:14px;color:#f3d6a5;line-height:1.45;margin-top:14px;max-width:350px}
+#panel #menu-status:not(:empty){margin-top:12px}
+#panel .menu-footer{position:absolute;right:clamp(22px,4vw,64px);bottom:max(20px,env(safe-area-inset-bottom));color:#e3d0ac;font-size:12px;letter-spacing:.09em;text-shadow:0 2px 7px #10150c;font-weight:600}
+#panel .brand-block{animation:menu-reveal .58s ease-out both}
+#panel .menu-page:not([hidden]){animation:menu-reveal .38s .08s ease-out both}
+@keyframes menu-shimmer{0%,65%{left:-45%}90%,100%{left:125%}}
+@keyframes menu-reveal{from{opacity:0;transform:translateY(8px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@media(max-width:700px) and (orientation:portrait){
+ #panel{align-items:flex-end;padding: max(22px,env(safe-area-inset-top)) 23px max(38px,calc(env(safe-area-inset-bottom) + 28px));background-position:66% top}
+ #panel:before{background:linear-gradient(0deg,#101c19 0%,#111d19ee 33%,#101c199e 58%,#101c1926 100%)}
+ #panel[data-mode=pause]:before{background:linear-gradient(0deg,#111b18f5,#111b189c)}
+ #panel .intro{align-self:flex-end;margin:auto 0 0;width:100%;max-width:460px}
+ #panel .brand-block{margin:0 0 22px}
+ #panel .menu-context{font-size:11px;letter-spacing:.18em;margin-bottom:10px}
+ #panel h1{font-size:clamp(45px,11.7vw,76px);margin:0 0 11px}
+ #panel #intro-description{font-size:14px;line-height:1.5;max-width:330px}
+ #panel .title-rule{margin-top:14px}
+ #panel .menu-page,#panel #menu-back{max-width:none;width:100%}
+ #panel button{min-height:46px;padding:11px 15px}
+ #panel #start{min-height:52px}
+ #panel .menu-footer{font-size:11px;right:23px;bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-height:600px) and (orientation:landscape){#panel{padding:20px 5vw;align-items:flex-start}#panel .intro{align-self:flex-start}#panel h1{font-size:52px;margin:0 0 10px}#panel .brand-block{margin-bottom:16px}#panel .title-rule{margin-top:10px}#panel .menu-page{gap:6px}#panel button{min-height:42px;padding:9px 13px}#panel #start{min-height:47px}#panel .menu-footer{display:none}}
+@media(max-height:640px) and (orientation:portrait){#panel{align-items:flex-start;padding-top:22px}#panel .intro{align-self:flex-start;margin:0}#panel .brand-block{margin-bottom:16px}#panel .menu-footer{display:none}}
+@media(prefers-reduced-motion:reduce){#panel .brand-block,#panel .menu-page,#panel #start:after{animation:none}#panel button{transition:none}}

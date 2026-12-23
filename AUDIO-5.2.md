@@ -1,0 +1,1 @@
+5.2: MP3 ElevenLabs local na abertura de novo jogo, legendas temporizadas, pausa ao pular, redução de ambiente durante a cena. Interações NPC 5.1 preservadas. Testes de sintaxe e decodificação realizados; navegador não validado.

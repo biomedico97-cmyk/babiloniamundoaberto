@@ -1,0 +1,14 @@
+Gull passing — "Gull 2.ogg", avphillips, Herring Gull (Larus argentatus), Maine, 1998. Public domain.
+https://commons.wikimedia.org/wiki/File:Gull_2.ogg
+Adaptation: high/low-pass filters, gentle fades, mono MP3 encoding.
+Aramaic prayers — Daniel 2:20–22, public-domain Biblical Aramaic text. Original approximate phonetic synthesis (eSpeak NG), voices processed with reverberation and stereo panning, not a historical or native recording.
+Pool water — "Bathtub water splashes.ogg", gradha (PDSounds), 2009, public domain.
+https://commons.wikimedia.org/wiki/File:Bathtub_water_splashes.ogg
+Adaptations: excerpted four real water splash recordings, filtered, faded, normalized and encoded to mono MP3. Used for water entry and strokes; not a recording of a person jumping into a swimming pool.
+
+Market ambience: Marie Flutre, "Italia Palermo mercato-Ballaro 20161225 122421.ogg" (2016).
+https://commons.wikimedia.org/wiki/File:Italia_Palermo_mercato-Ballaro_20161225_122421.ogg
+CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/
+Adapted excerpt (trim, equalization, compression, mono, fades), market-ambience.mp3, same license.
+Used as indistinct crowd ambience; not reconstructed ancient language.
+Cascades/pool ambient loops (vfx/cascade.mp3 and vfx/pool.mp3): original procedural mix of the public-domain recorded water splashes credited above, with multiband flowing-water noise. Not a field recording of the Hanging Gardens or a real waterfall. Stereo panning and distance attenuation are computed at runtime.

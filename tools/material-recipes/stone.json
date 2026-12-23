@@ -1,0 +1,14 @@
+{
+ "size": 768,
+ "story": "Carefully maintained sandstone palace wall and carved stone; warm fine mineral flecks, subtle surface dust, uneven reflectance. Use the existing Caldera stone maps, not abandonment damage.",
+ "maps":"maps",
+ "physical_scale":false,
+ "bbox_size":[1,1,1],
+ "wear":"light",
+ "height_normal_strength":2.0,
+ "layers":[
+  {"name":"existing Caldera cut stone","textures":"stone-source","normal_strength":0.88},
+  {"name":"fine pale mineral mottling","adjust":{"brightness":0.023,"saturation":-0.025},"mask":{"source":"noise","scale":9,"octaves":3,"seed":27,"levels":[0.5,0.82]}},
+  {"name":"fine powder in matte microregions","fill":{"basecolor":[0.64,0.56,0.43],"roughness":0.9,"metallic":0},"opacity":0.12,"mask":{"source":"noise","scale":33,"octaves":2,"seed":81,"levels":[0.67,0.88]}}
+ ]
+}

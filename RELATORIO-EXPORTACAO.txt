@@ -1,0 +1,23 @@
+BABILÔNIA — PALÁCIO DE NABUCODONOSOR
+EDIÇÃO 4.0 — EXPORTAÇÃO 22/12/2026
+
+Versão de origem salva: 43
+Commit original: 46778391989d620e37aee41957e67d91a45436e2
+Arquivos originais: 221; conteúdo comparado byte a byte por SHA-256.
+GLB: 20; glTF: 3; MP3: 9; WebP: 57; JPG: 9.
+Cabeçalhos e chunks GLB válidos, arquivos externos glTF presentes.
+Sintaxe JS/MJS e 12 testes originais de CPU aprovados.
+RESULT tools/test-babylon-animation.mjs 0
+RESULT tools/test-city-life.mjs 0
+RESULT tools/test-game-save.mjs 0
+RESULT tools/test-gnm-citizens.mjs 0
+RESULT tools/test-guardian-splats.mjs 0
+RESULT tools/test-jump-hand.mjs 0
+RESULT tools/test-locomotion.mjs 0
+RESULT tools/test-nobleman.mjs 0
+RESULT tools/test-noblewoman.mjs 0
+RESULT tools/test-npc-dialogue.mjs 0
+RESULT tools/test-royal-lighting.mjs 0
+RESULT tools/test-three188.mjs 0
+
+Nenhuma alteração/publicação do site. Node.js v24.24.0 (ambiente Linux). Renderização WebGL 2, áudio e FPS no Windows não verificados.
