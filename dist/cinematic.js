@@ -1,4 +1,4 @@
-import {createIntroScore} from './intro-score.js?v=543';
+import {createIntroScore} from './intro-score.js?v=545';
 import * as T from './vendor/three.module.js';
 export function createCinematic(camera,canvas,onStop, soundEnabled=()=>true){
  const overlay=document.getElementById('cinematic-overlay'),caption=document.getElementById('cinematic-caption');
@@ -12,5 +12,5 @@ export function createCinematic(camera,canvas,onStop, soundEnabled=()=>true){
  const score=createIntroScore();
  let elapsed=0,active=false;const v=new T.Vector3(),w=new T.Vector3();
  function stop(){if(!active)return;active=false;score.stop();voice.pause();voice.currentTime=0;overlay.hidden=true;document.body.classList.remove('cinematic-playing');onStop();}
- return {get active(){return active;},start(){elapsed=0;active=true;voice.currentTime=0;if(soundEnabled()){voice.addEventListener('playing',()=>{if(active)score.start();},{once:true});voice.play().catch(()=>{});}overlay.hidden=false;document.body.classList.add('cinematic-playing');if(document.pointerLockElement===canvas)document.exitPointerLock();},stop,update(dt){if(!active)return;elapsed+=dt;const i=Math.floor(elapsed/5);if(i>=shots.length){stop();return;}const s=shots[i],t=(elapsed%5)/5,u=t*t*(3-2*t);camera.position.fromArray(s.p).lerp(v.fromArray(s.q),u);camera.lookAt(w.fromArray(s.a).lerp(v.fromArray(s.b),u));if(!soundEnabled()){score.stop();if(!voice.paused)voice.pause();}const time=voice.paused?elapsed:voice.currentTime;const line=subtitles.find(([a,b])=>time>=a&&time<b);score.sync(time,!!line);caption.textContent=line?.[2]||s.text;}};
+ return {get active(){return active;},start(){elapsed=0;active=true;voice.currentTime=0;if(soundEnabled()){score.start();voice.play().catch(()=>{});}overlay.hidden=false;document.body.classList.add('cinematic-playing');if(document.pointerLockElement===canvas)document.exitPointerLock();},stop,update(dt){if(!active)return;elapsed+=dt;const i=Math.floor(elapsed/5);if(i>=shots.length){stop();return;}const s=shots[i],t=(elapsed%5)/5,u=t*t*(3-2*t);camera.position.fromArray(s.p).lerp(v.fromArray(s.q),u);camera.lookAt(w.fromArray(s.a).lerp(v.fromArray(s.b),u));if(!soundEnabled()){score.stop();if(!voice.paused)voice.pause();}const time=voice.paused?elapsed:voice.currentTime;const line=subtitles.find(([a,b])=>time>=a&&time<b);score.sync(time,!!line);caption.textContent=line?.[2]||s.text;}};
 }
