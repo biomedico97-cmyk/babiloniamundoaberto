@@ -1,2 +1,5 @@
 # Babilônia Online — protótipo 5.3
 Na pasta Babilonia, execute `npx wrangler@latest login` e depois `npx wrangler@latest deploy`. Use uma conta Cloudflare no plano gratuito, verificando os limites e a disponibilidade de Durable Objects SQLite. Para teste local: `npx wrangler@latest dev`. Abra a URL do Wrangler em dois navegadores, inicie o jogo em ambos, clique Multiplayer, crie uma sala e informe o mesmo código no segundo navegador. Até quatro conexões por sala. O servidor sincroniza posição, zona e animação; NPCs, missões, combate, voz e progresso continuam locais. Todos usam o modelo Daniel. Sem autenticação ou validação autoritativa de movimento; não indicado para competição pública. Não foi publicado nem testado em navegador neste ambiente. O servidor local antigo não oferece WebSocket multiplayer.
+
+## Atualização 5.4 — etapa 1
+No painel Multiplayer, escolha Mundo público para entrar na sala BABILONIA sem digitar código. Salas privadas continuam disponíveis. Limite inicial mantido em quatro conexões por sala. O modo público ainda não possui autenticação nem proteção autoritativa contra trapaças. Teste em dois navegadores após o deploy.
