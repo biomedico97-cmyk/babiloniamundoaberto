@@ -1,0 +1,17 @@
+# Salao do Trono - montagem da cena cinematica com instancing de colunas e pavimento.
+# Reutiliza as partes individuais: colunas, leoes, trono, paredes azuis, piso de marmore.
+# Iluminacao cinematografica: luz solar direcional + lampadas pontuais quentes + preenchimento.
+# Cada objeto e' um nó nomeado; colunas e ladrilhos usam inst() para economia de draw calls.
+inst(coluna_oreal, at=[(-5.9,0,-25.4),(-5.9,0,-30.8),(-5.9,0,-36.2),(-5.9,0,-40.7),(5.9,0,-25.4),(5.9,0,-30.8),(5.9,0,-36.2),(5.9,0,-40.7)], name="coluna")
+inst(piso_marmore, at=[(x,0,z) for x in range(-10,11,2) for z in range(-42,-11,2)], name="piso")
+inst(parede_azul, at=[(-10.6,2.1,-33),(10.6,2.1,-33)], name="parede")
+inst(leao_alado, at=[(-7.6,0,-16.1),(7.6,0,-16.1)], rot=(0,140,0), name="leao")
+inst(tronco_real, at=[(0,0,-40.9)], name="trono")
+light("sun", dir=(-0.6,0.7,-0.4), power=3, color=(1,0.88,0.80))
+light("point", at=(0,7,-27.5), power=60, size=0.8, color=(1,0.82,0.55))
+light("point", at=(0,7,-34.7), power=60, size=0.8, color=(1,0.82,0.55))
+light("point", at=(-13.5,3,-27), power=30, size=0.5, color=(1,0.78,0.50))
+light("point", at=(13.5,3,-34), power=30, size=0.5, color=(1,0.78,0.50))
+camera((-14,9,24), (0,2,-33), fov=45)
+world(color=(0.9,0.84,0.76), strength=0.6, fog=0.012, fog_color=(0.95,0.90,0.82))
+render(size=(1200,900), spp=32, bloom=0.35)

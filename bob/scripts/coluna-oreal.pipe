@@ -1,0 +1,10 @@
+# Coluna real com ornamentos dourados - join preserva materiais por subsmalha (sem booleano).
+_base = box(1.45, 0.42, 1.45, z0=0) | mat("stone", roughness=0.84, metallic=0.03)
+_shaft = cyl(0.52, 6.4, axis=y, z0=0) | move(0, 0.21, 0) | mat("stone", roughness=0.82, metallic=0.04)
+_capital = box(1.12, 0.72, 1.12, z0=0) | move(0, 6.62, 0) | mat("gold", roughness=0.32, metallic=0.90)
+_ring = torus(0.66, 0.055, rings=12, segs=20) | rot(90,0,0) | move(0, 6.55, 0) | mat("gold", roughness=0.28, metallic=0.92)
+_orn = sphere(0.16, rings=7, segs=7) | move(0, 6.92, 0) | mat("gold", roughness=0.30, metallic=0.90)
+coluna = join(_base, _shaft, _capital, _ring, _orn)
+light("area", at=(-5,-6,9), look=(0,3,0), power=800, size=2)
+camera((8,-5,4), (0,3,0), fov=40)
+render(size=(900,700), spp=28)

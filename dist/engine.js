@@ -16,7 +16,9 @@ import {createMarket} from './market.js?v=41';
 import {loadCitizens} from './citizens.js';
 import {createOriginalMarket} from './original-market.js';
 import {createRoyalHall,palaceGround,HALL_FLOOR} from './royal-hall.js?v=50';
+import {createRoyalHallBob} from './royal-hall-bob.js';
 import {hallShaftGLSL} from './royal-lighting.js';
+const USE_BOB_HALL=true;
 import {createCity} from './city.js';
 import {createCityLife,loadCityVariants} from './city-life.js';
 import {createTorch,prepareForgeFire,setForgeQuality} from './torch-fire.js?v=41';
@@ -774,7 +776,7 @@ for(const batch of buckets.values()){if(batch.length<4)continue;const a=batch[0]
 await Promise.all([guardianPromise,danielPromise]);
 const luxLoader=new THREE.TextureLoader();
 const luxTextures=await Promise.all(['royal-rug','royal-mural','royal-mosaic','royal-gold'].map(async name=>{try{const tex=await luxLoader.loadAsync('./assets/'+name+'.webp');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;}catch{return null;}}));
-royalHall=createRoyalHall({mapped,stoneTex,blueTex,marbleTex:palaceMarbleTex,brassTex:palaceGoldTex,bronzeTex:newBronze,woodTex:cedarTex,ceramicTex,reliefs:[reliefLion,reliefWing],luxTextures});scene.add(royalHall.group);colliders.push(...royalHall.colliders);locations.push(...royalHall.locations);
+if(USE_BOB_HALL){royalHall=await createRoyalHallBob();}else{royalHall=createRoyalHall({mapped,stoneTex,blueTex,marbleTex:palaceMarbleTex,brassTex:palaceGoldTex,bronzeTex:newBronze,woodTex:cedarTex,ceramicTex,reliefs:[reliefLion,reliefWing],luxTextures});}scene.add(royalHall.group);colliders.push(...royalHall.colliders);locations.push(...royalHall.locations);
 const keep=new Set([sun,sun.target,hemi,fill,splash,bubbles,daniel?.root,...birds.meshes]);
 palaceGroup=new THREE.Group();palaceGroup.name='Palácio Real';
 for(const o of [...scene.children])if(!keep.has(o)&&!(skyMaterial&&o.material===skyMaterial))palaceGroup.add(o);

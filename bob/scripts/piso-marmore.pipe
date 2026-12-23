@@ -1,0 +1,5 @@
+# Piso de marmore - modulo individual baixo poliametro, repetido via InstancedMesh no jogo.
+tile = box(2.0, 0.07, 2.0, z0=0) | bevel(all, 0.025, segs=2) | mat("marble", color=(0.90,0.86,0.78), roughness=0.30, metallic=0.02)
+light("area", at=(-4,-5,6), look=(0,0,0), power=500, size=2)
+camera((5,-3.5,2.5), (0,0,0), fov=38)
+render(size=(900,700), spp=28)
