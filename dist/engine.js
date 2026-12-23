@@ -1,6 +1,7 @@
+import {createControls} from './controls.js?v=543';
 import {createMultiplayer} from './multiplayer.js';
 import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js';
-import {createCinematic} from "./cinematic.js?v=542";
+import {createCinematic} from "./cinematic.js?v=543";
 import * as THREE from './vendor/three.module.js';
 import {createPoolWater,poolStone,poolLightGLSL} from './pool-water.js?v=41';
 import {loadStaticGLB} from './vendor/static-glb.js';
@@ -701,17 +702,19 @@ function waterSound(power,entry=false){
 function foot(){if(!soundOn||!audio)return;const n=audio.createOscillator(),g=audio.createGain();n.type='triangle';n.frequency.setValueAtTime(100,audio.currentTime);n.frequency.exponentialRampToValueAtTime(38,audio.currentTime+.10);g.gain.setValueAtTime(.03,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);n.connect(g).connect(audio.destination);n.start();n.stop(audio.currentTime+.13);}
 const cinematic=createCinematic(camera,renderer.domElement,()=>{keys.clear();jumpQueued=false;},()=>getSettings().sound);
 $('cinematic-skip').onclick=()=>cinematic.stop();
-function animate(now){requestAnimationFrame(animate);let elapsed=Math.max(.001,(now-last)/1000||.016),dt=Math.min(.1,elapsed);last=now;if(!active)return;fps=fps*.91+.09/elapsed;frame++;updateWorldTime(dt,now);if(skyMaterial)skyMaterial.uniforms.drift.value=(skyMaterial.uniforms.drift.value+dt*.0009)%1;let moving=false,vx=0,vz=0,running=false;
+const controls=createControls();
+function animate(now){requestAnimationFrame(animate);let elapsed=Math.max(.001,(now-last)/1000||.016),dt=Math.min(.1,elapsed);last=now;const pad=controls.read();if(!active)return;fps=fps*.91+.09/elapsed;frame++;updateWorldTime(dt,now);if(skyMaterial)skyMaterial.uniforms.drift.value=(skyMaterial.uniforms.drift.value+dt*.0009)%1;let moving=false,vx=0,vz=0,running=false;
  const canMove=active&&!cinematic.active&&$('journal').hidden&&$('city-map-dialog').hidden;
- const pressJump=canMove&&keys.has('Space');
+ if(canMove){yaw-=pad.lookX*dt*2.3;pitch=Math.max(-1.25,Math.min(1.25,pitch-pad.lookY*dt*1.8));if(pad.interact)interact();if(pad.dive)toggleDive();if(pad.jumpEdge&&swimming&&diveDepth>.05)diveRequested=false;if(pad.menu){setActive(false);return;}}
+ const pressJump=canMove&&(keys.has('Space')||pad.jump);
  if(canMove&&(jumpQueued||pressJump&&!jumpHeld)&&jumpClock<0&&!swimming){jumpClock=0;jumpStrength=wetPlayer?.48:1;}
  jumpHeld=pressJump;jumpQueued=false;
  if(canMove){
-  const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),strafe=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-  running=keys.has('ShiftLeft')||keys.has('ShiftRight');
+  const forward=pad.y+(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),strafe=pad.x+(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
+  running=pad.run||keys.has('ShiftLeft')||keys.has('ShiftRight');
   if(forward||strafe){
    const mag=Math.hypot(forward,strafe),speed=(swimming?1.32:wetPlayer?1.05:running?4.2:1.35)*dt;
-   vx=(-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)/mag*speed;vz=(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)/mag*speed;
+   vx=(-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)/Math.max(1,mag)*speed;vz=(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)/mag*speed;
    if((diveDepth<.25||poolState(player.x+vx,player.z).deep)&&free(player.x+vx,player.z))player.x+=vx;else vx=0;
    if((diveDepth<.25||poolState(player.x,player.z+vz).deep)&&free(player.x,player.z+vz))player.z+=vz;else vz=0;
    moving=Math.hypot(vx,vz)>.0001;steps+=dt*(running?12:6);
