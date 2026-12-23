@@ -63,3 +63,5 @@ body.game-menu-open #hud,body.game-menu-open #map-toggle,body.game-menu-open #ga
 #panel[data-mode=home] .living-cover{z-index:-2}.living-city{inset:-1%;animation:city-breathe 45s ease-in-out infinite alternate}.cover-haze{position:absolute;inset:0;background:radial-gradient(ellipse at 75% 45%,#e8b77515,transparent 45%);animation:haze-drift 18s ease-in-out infinite alternate}@keyframes haze-drift{to{transform:translate(3%,-2%);opacity:.4}}@media(prefers-reduced-motion:reduce){.cover-haze{animation:none}}
 
 #cover-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% center;opacity:0;transition:opacity .7s;pointer-events:none}#cover-video.ready{opacity:1}@media(prefers-reduced-motion:reduce){#cover-video{display:none}}
+
+.cover-clip,#cover-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% center;opacity:0;transition:opacity .85s linear;pointer-events:none}.cover-clip.visible,#cover-video.visible{opacity:1}@media(prefers-reduced-motion:reduce){.cover-clip{display:none}}
