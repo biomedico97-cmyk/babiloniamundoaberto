@@ -26,6 +26,19 @@ export const missions = {
         { type: 'return', npc: 'sacerdote', completed: false }
       ],
       reward: { experience: 750, items: ['chave_mestra'] }
+    },
+    mission_3: {
+      id: 'mission_3',
+      title: 'A Fera de Babilônia',
+      description: 'Um leão alado selvagem está atacando cidadãos. Investigue a Praça do Povo, invente a Rede de Bronze no Mercado, rastreie a fera na Ponte Real, capture-a viva nos Armazéns do Porto e entregue-a ao Palácio Real.',
+      objectives: [
+        { type: 'navigate', target: 'praca_do_povo', completed: false },
+        { type: 'puzzle', target: 'rede_de_bronze', completed: false },
+        { type: 'navigate', target: 'ponte_real', completed: false },
+        { type: 'capture', target: 'leao_selvagem', completed: false },
+        { type: 'report', npc: 'guarda_palacio', completed: false }
+      ],
+      reward: { experience: 1000, items: ['rede_de_bronze', '500_siclos'] }
     }
   },
 
