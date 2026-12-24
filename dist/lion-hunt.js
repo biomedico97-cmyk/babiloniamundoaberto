@@ -149,3 +149,56 @@ export function createLionEncounter(parent, guardian, {x = 72, z = 62, y = 0} = 
     }
   };
 }
+
+export function createQuestBeacon(parent) {
+  const root = new T.Group();
+  root.name = 'Marcador de Missão';
+  root.visible = false;
+  parent.add(root);
+
+  const ringMat = new T.MeshBasicMaterial({
+    color: 0xffd35a,
+    transparent: true,
+    opacity: 0.7,
+    side: T.DoubleSide,
+    depthWrite: false
+  });
+  const ring = new T.Mesh(new T.RingGeometry(1.1, 1.45, 36), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  root.add(ring);
+
+  const beamMat = new T.MeshBasicMaterial({
+    color: 0xffdf78,
+    transparent: true,
+    opacity: 0.16,
+    side: T.DoubleSide,
+    depthWrite: false
+  });
+  const beam = new T.Mesh(new T.CylinderGeometry(0.45, 0.9, 12, 16, 1, true), beamMat);
+  beam.position.y = 6;
+  root.add(beam);
+
+  const diamond = new T.Mesh(
+    new T.OctahedronGeometry(0.42, 0),
+    new T.MeshBasicMaterial({color: 0xffe074})
+  );
+  diamond.position.y = 2.1;
+  root.add(diamond);
+
+  return {
+    update(t, target, y = 0) {
+      if (!target) {
+        root.visible = false;
+        return;
+      }
+      root.visible = true;
+      root.position.set(target.x, y, target.z);
+      diamond.position.y = 2.1 + Math.sin(t * 2.8) * 0.25;
+      diamond.rotation.y = t * 1.4;
+      const pulse = 1 + 0.08 * Math.sin(t * 3.5);
+      ring.scale.set(pulse, pulse, 1);
+    }
+  };
+}
+

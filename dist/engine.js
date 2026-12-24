@@ -1,5 +1,5 @@
-import {questNear,advanceQuest,questHUD,resetQuests,currentMission} from './map-quests.js?v=611';
-import {createLionEncounter} from './lion-hunt.js';
+import {questNear,advanceQuest,questHUD,resetQuests,currentMission,target as questTarget} from './map-quests.js?v=611';
+import {createLionEncounter,createQuestBeacon} from './lion-hunt.js';
 import {createControls} from './controls.js?v=543';
 import {createMultiplayer} from './multiplayer.js';
 import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js';
@@ -283,7 +283,7 @@ for(const side of [-1,1]){
 for(let z=-15.2;z>-20.2;z-=.85){const h=.18+(-15.2-z)*.19;box(0,h/2,z,11.4,h,.89,marble);}
 for(const s of [-1,1]){box(s*5.8,.5,-17.3,.45,1,5.5,blue,true);box(s*5.8,1.06,-17.3,.62,.13,5.5,gold);}
 // User-generated Tripo guardians. One shared texture set, geometry and instanced draw.
-let guardiansLoaded=false, guardianStatues=null, splatPilot=null, lionHunt=null;
+let guardiansLoaded=false, guardianStatues=null, splatPilot=null, lionHunt=null, questBeacon=null;
 const guardianPromise=loadStaticGLB('./assets/babylon_winged_lion.glb',Math.min(4,renderer.capabilities.getMaxAnisotropy())).then(({geometry,material})=>{
  const statues=new THREE.InstancedMesh(geometry,material,2), dummy=new THREE.Object3D();
  const bounds=geometry.boundingBox, scale=3.25/(bounds.max.y-bounds.min.y);
@@ -760,13 +760,14 @@ function animate(now){requestAnimationFrame(animate);let elapsed=Math.max(.001,(
  poolLighting.power.value=.025+.84*daylight.dayLight/3+.12*daylight.moon;
  volume.uniforms.poolEnabled.value=zone==='palace'?1:0;volume.uniforms.hallSunStrength.value=zone==='palace'?daylight.dayLight/3:0;
  water.material.uniforms.night.value=skyState(phase).night;
- cinematic.update(dt);camera.updateMatrixWorld();if(zone==='city'){city.update(lifeTime,daylight.night,player,quality);cityLife?.update(dt,lifeTime,daylight.night,player,quality,social.active||callNpc);if(lionHunt){const cm=currentMission();lionHunt.setMode(cm?.id==='lion-hunt'?(cm.step>=4?'captured':'prowling'):'hidden');lionHunt.update(lifeTime,player);}if(frame%9===0&&quality!=='low'&&cityLife?.visibleCount)renderer.shadowMap.needsUpdate=true;if(Math.hypot(sun.target.position.x-player.x,sun.target.position.z-player.z)>7){sun.target.position.set(Math.round(player.x/7)*7,0,Math.round(player.z/7)*7);sun.position.copy(lightDir).multiplyScalar(40).add(sun.target.position);renderer.shadowMap.needsUpdate=true;}if(frame%10===0){city.drawMap($('minimap'),player,yaw);if(!$('city-map-dialog').hidden)city.drawMap($('city-map-canvas'),player,yaw,true);}}if(zone==='palace'&&royalHall){royalHall.update(lifeTime,daylight.night,torchAmount,player);for(const npc of [noblewoman,nobleman].filter(Boolean)){npc.update(dt,player,quality,social.active===npc||callNpc===npc);if(frame%5===0&&quality!=='low')renderer.shadowMap.needsUpdate=true;}}if(zone==='gardens')garden.update(lifeTime,skyState(phase).night,torchAmount);if(zone==='market'){market.update(dt,lifeTime,daylight.night,torchAmount,player,quality,social.active||callNpc);if(frame%12===0)renderer.shadowMap.needsUpdate=true;}arcane[zone]?.update(dt,lifeTime,player);updateSocial();updateAmbience();water.material.uniforms.time.value=now*.001;volume.uniforms.time.value=now*.001;volume.uniforms.invProjection.value.copy(camera.projectionMatrixInverse);volume.uniforms.cameraWorld.value.copy(camera.matrixWorld);
+ cinematic.update(dt);camera.updateMatrixWorld();if(zone==='city'){city.update(lifeTime,daylight.night,player,quality);cityLife?.update(dt,lifeTime,daylight.night,player,quality,social.active||callNpc);if(lionHunt){const cm=currentMission();lionHunt.setMode(cm?.id==='lion-hunt'?(cm.step>=4?'captured':'prowling'):'hidden');lionHunt.update(lifeTime,player);}if(questBeacon){const qt=questTarget();questBeacon.update(lifeTime,qt,qt?city.height(qt.x,qt.z):0);}if(frame%9===0&&quality!=='low'&&cityLife?.visibleCount)renderer.shadowMap.needsUpdate=true;if(Math.hypot(sun.target.position.x-player.x,sun.target.position.z-player.z)>7){sun.target.position.set(Math.round(player.x/7)*7,0,Math.round(player.z/7)*7);sun.position.copy(lightDir).multiplyScalar(40).add(sun.target.position);renderer.shadowMap.needsUpdate=true;}if(frame%10===0){city.drawMap($('minimap'),player,yaw);if(!$('city-map-dialog').hidden)city.drawMap($('city-map-canvas'),player,yaw,true);}}if(zone==='palace'&&royalHall){royalHall.update(lifeTime,daylight.night,torchAmount,player);for(const npc of [noblewoman,nobleman].filter(Boolean)){npc.update(dt,player,quality,social.active===npc||callNpc===npc);if(frame%5===0&&quality!=='low')renderer.shadowMap.needsUpdate=true;}}if(zone==='gardens')garden.update(lifeTime,skyState(phase).night,torchAmount);if(zone==='market'){market.update(dt,lifeTime,daylight.night,torchAmount,player,quality,social.active||callNpc);if(frame%12===0)renderer.shadowMap.needsUpdate=true;}arcane[zone]?.update(dt,lifeTime,player);updateSocial();updateAmbience();water.material.uniforms.time.value=now*.001;volume.uniforms.time.value=now*.001;volume.uniforms.invProjection.value.copy(camera.projectionMatrixInverse);volume.uniforms.cameraWorld.value.copy(camera.matrixWorld);
  function drawFrame(){if(quality==='low'&&zone!=='palace'&&!underwater){aaa.reset();renderer.render(scene,camera);}else{renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);aaa.render(quality,zone);}}
  try{drawFrame();splatPilot?.afterRender();}catch(error){if(!splatPilot?.fallback())throw error;console.warn('Gaussian: restaurando malha',error);renderer.setRenderTarget(null);drawFrame();}renderer.shadowMap.autoUpdate=false;
- const npc=active?socialNearest():null,l=active?near():null;$('hint').hidden=(!npc&&!l)||!$('journal').hidden;
- if(npc)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Conversar · ':'E · Conversar · ')+npc.profile.name;
+ const npc=active?socialNearest():null,l=active?near():null;questHUD(zone,player,active&&!cinematic.active);const questReady=questNear(zone,player),qt=questTarget();$('hint').hidden=(!npc&&!l&&!questReady)||!$('journal').hidden;
+ if(questReady&&qt)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Toque em Concluir objetivo · ':'E · ')+qt.label;
+ else if(npc)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Conversar · ':'E · Conversar · ')+npc.profile.name;
  else if(l)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?(l.portal?'Entrar · ':'Explorar · '):'E · ')+l.title;
- questHUD(zone,player,active&&!cinematic.active);const questReady=questNear(zone,player);$('interact').hidden=!active||(!npc&&!l&&!questReady)||!$('journal').hidden||cinematic.active||!$('city-map-dialog').hidden;$('interact').disabled=(!npc&&!l&&!questReady)||!$('journal').hidden;$('interact').textContent=questReady?'Concluir objetivo':npc?'Conversar':l?.portal?'Entrar':'Explorar';
+ $('interact').hidden=!active||(!npc&&!l&&!questReady)||!$('journal').hidden||cinematic.active||!$('city-map-dialog').hidden;$('interact').disabled=(!npc&&!l&&!questReady)||!$('journal').hidden;$('interact').textContent=questReady?'Concluir objetivo':npc?'Conversar':l?.portal?'Entrar':'Explorar';
  if(sessionStarted&&now-lastSaveAt>10000){lastSaveAt=now;saveProgress();}
  if(now-metricAt>700){metricAt=now;$('metric').textContent=Math.round(fps)+' FPS · '+visited[zone].size+'/'+currentLocations().length+' locais'+(diveDepth>.25?' · Mergulho '+diveDepth.toFixed(1)+' m':swimming?' · Nadando':'');}
 }
@@ -794,6 +795,7 @@ city=createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex:cedarTex,bra
 scene.add(city.group);
 cityLife=createCityLife(city,daniel,originalMarket?.assets||{});loadCityVariants(cityLife);
 lionHunt=createLionEncounter(city.group,guardianStatues,{x:72,z:62,y:city.height(72,62)});
+questBeacon=createQuestBeacon(city.group);
 locations.push({x:0,z:20.8,r:3,title:'Saída para a cidade',text:'Voltar à Via Processional.',portal:'city'});
 garden.locations.push({x:0,z:22.0,r:2.3,title:'Saída para a cidade',text:'Voltar à Via Processional.',portal:'city'});
 market.locations.push({x:0,z:originalMarket?41:20.4,r:2.6,title:'Saída para a cidade',text:'Voltar à Via Processional.',portal:'city'});
