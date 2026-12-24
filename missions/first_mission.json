@@ -1,0 +1,14 @@
+{
+  "id": "mission_1",
+  "title": "Primeira Missão",
+  "description": "Introduza o jogador ao mundo do jogo.",
+  "objectives": [
+    { "type": "collect", "item": "5 moedas", "amount": 5 },
+    { "type": "move_to", "location": "cidade" }
+  ],
+  "rewards": {
+    "experience": 100,
+    "items": ["capa_básica"]
+  },
+  "difficulty": "fácil"
+}
