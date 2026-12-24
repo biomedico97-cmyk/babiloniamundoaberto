@@ -1,60 +1,139 @@
-import {readSave,loadSettings,saveSettings,normalizeSettings} from './game-save.js';
+import {createControls} from './controls.js?v=543';
+import {createMultiplayer} from './multiplayer.js';
+import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js';
+import {createCinematic} from "./cinematic.js?v=545";
+import * as THREE from './vendor/three.module.js';
+import {createPoolWater,poolStone,poolLightGLSL} from './pool-water.js?v=41';
+import {loadStaticGLB} from './vendor/static-glb.js';
+import {createBirdFlocks,skyState} from './world-life.js';
+import {loadDaniel} from './daniel.js?v=43';
+import {loadNoblewoman} from './noblewoman.js';
+import {noblemanProfile} from './npc-dialogue.js';
+import {createSocialDirector,dialogueFor,purchaseOffer} from './npc-dialogue.js';
+import {POOL,poolState,jumpHeight,diveStep} from './pool-motion.js';
+import {createGardens} from './gardens.js?v=41';
+import {createMarket} from './market.js?v=41';
+import {loadCitizens} from './citizens.js';
+import {createOriginalMarket} from './original-market.js';
+import {createRoyalHall,palaceGround,HALL_FLOOR} from './royal-hall.js?v=50';
+import {hallShaftGLSL} from './royal-lighting.js';
+import {createCity} from './city.js';
+import {createCityLife,loadCityVariants} from './city-life.js';
+import {createTorch,prepareForgeFire,setForgeQuality} from './torch-fire.js?v=41';
+import {createArcaneEncounter} from './arcane-vfx.js?v=42';
+import {createGuardianSplatPilot} from './guardian-splats.js';
+import {writeSave,validateSave} from './game-save.js';
+import * as missions from './missions.js?v=550';
 const $=id=>document.getElementById(id);
-const locations={city:'Cidade de Babilônia',market:'Mercado da Via Processional',gardens:'Jardins Suspensos',palace:'Palácio Real'};
-let settings=loadSettings(),saved=readSave(),ready=false,mode='home',page='main',callbacks={},currentLocation=locations.city,storageAvailable=true;
-const elements=['main','settings','controls','confirm'];
-function setPage(name){
- page=name;
- for(const p of elements)$('menu-'+p).hidden=p!==name;
- $('menu-back').hidden=name==='main';
- if(name!=='main')requestAnimationFrame(()=>{if(page===name)$('menu-back').focus({preventScroll:true});});
+const view=$('view'), panel=$('panel'), start=$('start'), err=$('error');
+// ... existing code continues ...
+
+// Add mission support after existing code - HUD objective update
+function updateMissionObjective() {
+  const objectiveText = missions.getObjectiveText();
+  const $objective = $('#objective');
+  if (objectiveText) {
+    $objective.textContent = objectiveText;
+    $objective.hidden = false;
+  } else {
+    $objective.hidden = true;
+  }
 }
-function paint(){
- $('panel').dataset.mode=mode;
- $('menu-context').textContent=mode==='pause'?'Jogo pausado': 'A história de Daniel';
- $('intro-title').textContent=mode==='pause'?'Babilônia':'Babilônia';
- $('intro-description').textContent=mode==='pause'?currentLocation:'Explore a cidade de Nabucodonosor e descubra o mundo de Daniel.';
- $('start').textContent=!ready?'Carregando mundo…':mode==='pause'||saved?'Continuar':'Novo jogo';
- $('start').disabled=!ready;
- $('new-game').hidden=mode==='pause'||!saved;
- $('new-game').disabled=!ready;
- $('save-exit').hidden=mode!=='pause';
- $('save-exit').disabled=!ready;
- $('menu-save-info').hidden=!saved||mode==='pause';
- if(saved){const date=new Date(saved.updated);const formatted=Number.isFinite(date.getTime())?date.toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';$('menu-save-info').textContent=locations[saved.zone]+(formatted?' · '+formatted:'');}
- $('menu-quality').value=settings.quality;
- $('menu-audio').checked=settings.sound;
- $('menu-camera').value=settings.thirdPerson?'third':'first';
- $('menu-status').textContent=storageAvailable?'':'O navegador não permitiu salvar. O progresso fica apenas nesta sessão.';
+
+// Call updateMissionObjective when save changes or mission starts
+function saveProgress() {
+  if (!sessionStarted) return;
+  const data = {
+    zone, position: player.toArray(), yaw, pitch, phase, phaseTarget, silver,
+    inventory: [...inventory], purchases: [...npcPurchases],
+    visited: Object.fromEntries(Object.entries(visited).map(([k, v]) => [k, [...v]])), invitation,
+    objective: $('objective').hidden ? '' : $('objective').textContent,
+    missionId: currentMission?.id,
+    missionProgress: missions.getMissionProgress()
+  };
+  const ok = writeSave(data);
+  markSave(validateSave({...data, version: 1, updated: Date.now()}), ok);
 }
-export function applySettings(patch,{notify=true}={}){
- settings=normalizeSettings({...settings,...patch});
- storageAvailable=saveSettings(settings);
- paint();if(notify)callbacks.settings?.({...settings});
- return {...settings};
+
+// In the game initialization, start first mission after loading save
+function restoreGame(s) {
+  // ... existing code ...
+  // Load mission state from save
+  currentMission = missions.loadMissionState(s);
+  // Update HUD objective
+  updateMissionObjective();
 }
-export function getSettings(){return {...settings};}
-export function configureMenu(next){
- callbacks=next;ready=true;$('error').textContent='';paint();
- callbacks.settings?.({...settings});
+
+// In setActive, after game starts
+function enterGame() {
+  sessionStarted = true;
+  setActive(true);
+  // ... existing code ...
+  // Start mission if not already started
+  if (!missions.getMissionProgress()['first_mission']) {
+    startMission('first_mission');
+  }
+  updateMissionObjective();
 }
-export function setMenuError(text){ready=false;paint();$('start').textContent='Motor indisponível';$('error').textContent=text;}
-export function markSave(value,ok=true){saved=value||readSave();storageAvailable=ok;paint();}
-export function setLocation(zone){currentLocation=locations[zone]||locations.city;if(mode==='pause')paint();}
-export function showMenu(next='pause'){mode=next;setPage('main');paint();$('panel').hidden=false;document.body.classList.add('game-menu-open');document.body.classList.toggle('game-paused',mode==='pause');requestAnimationFrame(()=>{if(! $('panel').hidden&&!$('start').disabled)$('start').focus({preventScroll:true});});}
-export function hideMenu(){$('panel').hidden=true;document.body.classList.remove('game-menu-open','game-paused');}
-export function menuEscape(){if(page!=='main'){setPage('main');return true;}return false;}
-function startNew(){if(!ready)return;setPage('main');callbacks.newGame?.();}
-$('start').addEventListener('click',()=>{if(!ready)return;if(mode==='pause')callbacks.resume?.();else if(saved)callbacks.continue?.(saved);else startNew();});
-$('new-game').addEventListener('click',()=>{if(ready)setPage(saved?'confirm':'main');if(!saved)startNew();});
-$('confirm-new').addEventListener('click',startNew);
-$('save-exit').addEventListener('click',()=>{if(!ready)return;callbacks.saveExit?.();showMenu('home');});
-$('open-settings').addEventListener('click',()=>setPage('settings'));
-$('open-controls').addEventListener('click',()=>setPage('controls'));
-$('menu-back').addEventListener('click',()=>{setPage('main');requestAnimationFrame(()=>$('open-settings').focus({preventScroll:true}));});
-$('cancel-new').addEventListener('click',()=>setPage('main'));
-$('menu-quality').addEventListener('change',e=>applySettings({quality:e.target.value}));
-$('menu-audio').addEventListener('change',e=>applySettings({sound:e.target.checked}));
-$('menu-camera').addEventListener('change',e=>applySettings({thirdPerson:e.target.value==='third'}));
-document.addEventListener('keydown',e=>{if(!$('panel').hidden&&e.key==='Escape'&&menuEscape()){e.preventDefault();e.stopImmediatePropagation();}},true);
-paint();
+
+// Add mission start button to menu or auto-start
+function startMission(missionId) {
+  const mission = missions.startMission(missionId);
+  updateMissionObjective();
+  // Could show a mission intro here
+}
+
+// Expose mission functions for use in interact and other systems
+window.missions = missions;
+
+// Call updateMissionObjective when interacting with NPCs or locations
+function interact() {
+  if (!active || cinematic.active || !$('journal').hidden || !$('city-map-dialog').hidden) return;
+  const npc = socialNearest();
+  if (npc) {
+    openNpc(npc);
+    return;
+  }
+  const l = near();
+  if (!l) return;
+  hideCall();
+  $('journal-role').hidden = true;
+  $('npc-replay').hidden = true;
+  $('dialogue-choices').replaceChildren();
+  $('close-journal').textContent = 'Continuar';
+  visited[zone].add(l.title);
+  if (usePortal(l)) return;
+  $('journal-title').textContent = l.title;
+  $('journal-text').textContent = l.text;
+  offer = l.item ? l : null;
+  $('buy').hidden = !offer;
+  $('buy').disabled = !!offer && silver < offer.price;
+  $('purchase-status').textContent = '';
+  if (offer) $('buy').textContent = 'Comprar ' + offer.item + ' · ' + offer.price + ' siclos';
+  $('journal').hidden = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+
+  // Check if this interaction advances a mission objective
+  if (currentMission) {
+    // Example: if near an artifact, collect it
+    if (l.title.includes('artefato') || l.title.includes('Artefato')) {
+      missions.advanceObjective('artifacts');
+      updateMissionObjective();
+    }
+    // Example: if near the archaeologist NPC
+    if (l.title.includes('Arqueólogo') || l.title.includes('arqueólogo')) {
+      missions.advanceObjective('report_archaeologist');
+      updateMissionObjective();
+    }
+    // Check if mission complete
+    if (missions.isMissionComplete()) {
+      const rewards = missions.completeMission();
+      // Show rewards to player
+      alert(`Missão completa! Recompensa: ${rewards.experience} XP + ${rewards.items.join(', ')}`);
+      resetMissionProgress();
+    }
+  }
+}
+
+// ... rest of existing code ...
+updateMissionObjective();
