@@ -416,8 +416,10 @@ vec3 haze=mix(vec3(.46,.54,.60),vec3(.19,.25,.42),night);src=mix(src,haze,1.-exp
 }`});
 post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),volume));
 const aaa=createAAA(renderer,camera,target,post,screenCam);
+const mobileSafe=matchMedia('(pointer:coarse)').matches||!renderer.extensions.has('EXT_color_buffer_float')||new URLSearchParams(location.search).get('safe')==='1';
+let directFallback=mobileSafe;
 let sessionStarted=false,lastSaveAt=0;
-let frame=0,quality=getSettings().quality, active=false,yaw=0,pitch=0,keys=new Set(),last=performance.now(),fps=60,metricAt=0,steps=0,footAt=0;
+let frame=0,quality=mobileSafe?'low':getSettings().quality, active=false,yaw=0,pitch=0,keys=new Set(),last=performance.now(),fps=60,metricAt=0,steps=0,footAt=0;
 const player=new THREE.Vector3(0,0,-12.1);let groundY=0,jumpY=0,jumpClock=-1,jumpStrength=1,jumpHeld=false,jumpQueued=false,thirdPerson=getSettings().thirdPerson,daniel=null;
 const danielPromise=loadDaniel('./assets/daniel.glb').then(actor=>{daniel=actor;scene.add(actor.root);actor.root.position.copy(player);renderer.shadowMap.needsUpdate=true;}).catch(e=>{console.warn('Daniel não carregou',e);thirdPerson=false;$('camera-mode').textContent='Câmera: 1ª';$('camera-mode').disabled=true;});
 const jumpCurve=await fetch('./assets/jump-curve.json').then(r=>r.json()).catch(()=>({duration:1,heights:[0,.6,1,.6,0]}));
@@ -765,8 +767,8 @@ function animate(now){requestAnimationFrame(animate);let elapsed=Math.max(.001,(
  volume.uniforms.poolEnabled.value=zone==='palace'?1:0;volume.uniforms.hallSunStrength.value=zone==='palace'?daylight.dayLight/3:0;
  water.userData.update?.(dt,lifeTime,daylight.night,quality);
  cinematic.update(dt);camera.updateMatrixWorld();if(zone==='city'){city.update(lifeTime,daylight.night,player,quality);cityLife?.update(dt,lifeTime,daylight.night,player,quality,social.active||callNpc);if(lionHunt){const cm=currentMission();lionHunt.setMode(cm?.id==='lion-hunt'?(cm.step>=4?'captured':'prowling'):'hidden');lionHunt.update(lifeTime,player);}if(questBeacon){const qt=questTarget();questBeacon.update(lifeTime,qt,qt?city.height(qt.x,qt.z):0);}soldierBattle?.update(dt,lifeTime,player,jumpY);if(frame%9===0&&quality!=='low'&&cityLife?.visibleCount)renderer.shadowMap.needsUpdate=true;if(Math.hypot(sun.target.position.x-player.x,sun.target.position.z-player.z)>7){sun.target.position.set(Math.round(player.x/7)*7,0,Math.round(player.z/7)*7);sun.position.copy(lightDir).multiplyScalar(40).add(sun.target.position);renderer.shadowMap.needsUpdate=true;}if(frame%10===0){city.drawMap($('minimap'),player,yaw);if(!$('city-map-dialog').hidden)city.drawMap($('city-map-canvas'),player,yaw,true);}}if(zone!=='city')soldierBattle?.hideHud();if(zone==='palace'&&royalHall){royalHall.update(lifeTime,daylight.night,torchAmount,player);for(const npc of [noblewoman,nobleman].filter(Boolean)){npc.update(dt,player,quality,social.active===npc||callNpc===npc);if(frame%5===0&&quality!=='low')renderer.shadowMap.needsUpdate=true;}}if(zone==='gardens')garden.update(lifeTime,skyState(phase).night,torchAmount);if(zone==='market'){market.update(dt,lifeTime,daylight.night,torchAmount,player,quality,social.active||callNpc);if(frame%12===0)renderer.shadowMap.needsUpdate=true;}arcane[zone]?.update(dt,lifeTime,player);updateSocial();updateAmbience();volume.uniforms.time.value=now*.001;volume.uniforms.invProjection.value.copy(camera.projectionMatrixInverse);volume.uniforms.cameraWorld.value.copy(camera.matrixWorld);
- function drawFrame(){if(quality==='low'&&zone!=='palace'&&!underwater){aaa.reset();renderer.render(scene,camera);}else{renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);aaa.render(quality,zone);}}
- try{drawFrame();splatPilot?.afterRender();}catch(error){if(!splatPilot?.fallback())throw error;console.warn('Gaussian: restaurando malha',error);renderer.setRenderTarget(null);drawFrame();}renderer.shadowMap.autoUpdate=false;
+ function drawFrame(){if(directFallback||(quality==='low'&&zone!=='palace'&&!underwater)){aaa.reset();renderer.render(scene,camera);}else{renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);aaa.render(quality,zone);}}
+ try{drawFrame();splatPilot?.afterRender();}catch(error){splatPilot?.fallback();directFallback=true;console.warn('Renderização direta de recuperação',error);renderer.setRenderTarget(null);drawFrame();}renderer.shadowMap.autoUpdate=false;
  const npc=active?socialNearest():null,l=active?near():null;questHUD(zone,player,active&&!cinematic.active);const questReady=questNear(zone,player),qt=questTarget();$('hint').hidden=(!npc&&!l&&!questReady)||!$('journal').hidden;
  if(questReady&&qt)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Toque em Concluir objetivo · ':'E · ')+qt.label;
  else if(npc)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Conversar · ':'E · Conversar · ')+npc.profile.name;
@@ -827,10 +829,10 @@ function newGame(){
  resetQuests();
  arcaneEnabled=false;for(const a of Object.values(arcane))a.setActive(false);updateArcaneButton();silver=20;inventory.clear();npcPurchases.clear();for(const v of Object.values(visited))v.clear();invitation=false;$('objective').textContent='';$('objective').hidden=true;
  phase=0;phaseTarget=0;lastPhase=-1;holdTime=0;$('time').textContent='Anoitecer';
- switchZone('city',initialPositions.city,0);resetPositions();wallet();enterGame();cinematic.start();
+ switchZone('city',initialPositions.city,0);resetPositions();wallet();enterGame();if(!mobileSafe)cinematic.start();
 }
 function applyEngineSettings(s){
- quality=s.quality;setForgeQuality(quality);$('quality').value=quality;renderer.shadowMap.enabled=quality!=='low';renderer.shadowMap.needsUpdate=true;resize();
+ quality=mobileSafe?'low':s.quality;setForgeQuality(quality);$('quality').value=quality;renderer.shadowMap.enabled=quality!=='low';renderer.shadowMap.needsUpdate=true;resize();
  thirdPerson=!!daniel&&s.thirdPerson;$('camera-mode').textContent=thirdPerson?'Câmera: 3ª':'Câmera: 1ª';
  if(active||audio){if(s.sound!==soundOn)setSound(s.sound).then(updateAmbience);}else $('sound').textContent=s.sound?'Som: ligado':'Som: desligado';
 }
