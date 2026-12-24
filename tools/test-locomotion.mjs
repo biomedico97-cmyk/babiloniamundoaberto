@@ -25,7 +25,7 @@ for(const state of ['idle','walk','run']){
   const bones={};d.root.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig/,'') .replace(/^:/,'')]=o;});
   for(const side of ['Left','Right']){const shoulder=bones[side+'Arm'].getWorldPosition(new T.Vector3());const hand=bones[side+'Hand'].getWorldPosition(new T.Vector3());assert.ok(shoulder.y-hand.y>.20,'hands should be down at rest');}
  }
- if(state==='run'){assert.ok(clip.duration>.5&&clip.duration<.55);assert.ok(clip.tracks.length>=34);for(const tr of clip.tracks){let k=tr.getValueSize(),a=tr.values.slice(0,k),b=tr.values.slice(-k);assert.ok(a.every((x,i)=>Math.abs(x-b[i])<1e-4)||a.every((x,i)=>Math.abs(x+b[i])<1e-4));}}
+ if(state==='run'){assert.ok(clip.duration>.5&&clip.duration<.55);assert.ok(clip.tracks.length>=34);for(const tr of clip.tracks){let k=tr.getValueSize(),a=tr.values.slice(0,k),b=tr.values.slice(-k);assert.ok(a.every((x,i)=>Math.abs(x-b[i])<1e-4)||a.every((x,i)=>Math.abs(x+b[i])<1e-4));}for(let i=0;i<=32;i++){d.mixer.setTime(clip.duration*i/32);d.root.updateMatrixWorld(true);const lk=point('LeftLeg'),rk=point('RightLeg'),lf=point('LeftFoot'),rf=point('RightFoot');assert.ok(rk.x-lk.x>.05&&rf.x-lf.x>0,'run legs must not cross');assert.ok(lk.distanceTo(rk)>.15,'run knees must stay separated');}}
 }
 const noble=await load('noblewoman.glb');const clip=noble.animations.find(a=>a.name==='run');assert.ok(clip&&clip.tracks.length>=23);
 const mixer=new T.AnimationMixer(noble.scene);mixer.clipAction(clip).play();let low=Infinity,high=-Infinity;

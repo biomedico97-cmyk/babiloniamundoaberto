@@ -9,6 +9,12 @@ export const routes=[
 {x:0,z:115,label:'Procure a marca na ponte',story:'Sob a marca do leão há uma inscrição. Decifre o enigma para descobrir o esconderijo.',question:'Qual rio atravessa Babilônia?',answers:['Nilo','Eufrates','Jordão'],correct:1},
 {x:0,z:62,label:'Recupere a tabuleta nos jardins',story:'A tabuleta está escondida em um recipiente junto ao caminho dos jardins. Você recuperou a inscrição real.'},
 {x:0,z:-24,label:'Devolva a tabuleta ao palácio',story:'O selo corresponde ao registro real. A tabuleta foi devolvida. Recompensa: 250 siclos.'}
+]},
+{title:'Os vigias do Portão de Ishtar',reward:300,steps:[
+{x:0,z:76,label:'Fale com o vigia do Portão de Ishtar',story:'O vigia do Portão de Ishtar relata sinais de uma caravana atrasada vindo da Ponte Real.'},
+{x:0,z:115,label:'Verifique a Ponte Real',story:'Na cabeceira da Ponte Real você encontra uma caixa de especiarias selada com o emblema dos mercadores.'},
+{x:-11,z:24,label:'Entregue o selo no Mercado',story:'O mercador reconhece o selo, mas pede a senha da caravana para liberar a carga.',question:'Qual é a grande avenida que liga o Portão de Ishtar ao centro de Babilônia?',answers:['Via Real','Via Processional','Rua do Porto'],correct:1},
+{x:0,z:48,label:'Informe a patrulha na Via Processional',story:'A patrulha confirma que a caravana chegou em segurança ao mercado. Recompensa: 300 siclos.'}
 ]}
 ];
 let state={mission:0,step:0};try{const s=JSON.parse(localStorage.getItem('babylon-map-quests-v1'));if(s&&Number.isInteger(s.mission)&&s.mission>=0&&s.mission<=routes.length&&Number.isInteger(s.step)&&s.step>=0&&s.step<(routes[s.mission]?.steps.length||1))state=s;}catch{}
