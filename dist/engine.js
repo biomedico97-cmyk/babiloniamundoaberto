@@ -550,7 +550,7 @@ function switchZone(next,entry=null,direction=null){
  const m=zoneMeta[next];$('area').textContent=m[0];$('zone').value=next;setLocation(next);renderer.shadowMap.needsUpdate=true;
  $('wallet').hidden=next!=='market'&&next!=='city';splatPilot?.zoneChanged(next);if(next==='palace')ensureNoblewoman();
  if(daniel){daniel.root.position.copy(player);daniel.root.rotation.y=Math.PI*.5;}
- updateArcaneButton();
+ lastPhase=-1;updateArcaneButton();
 }
 $('zone').onchange=e=>switchZone(e.target.value);
 function toggleMap(){if(zone!=='city'||!city)return;const box=$('city-map-dialog');box.hidden=!box.hidden;keys.clear();if(!box.hidden){if(document.pointerLockElement)document.exitPointerLock();city.drawMap($('city-map-canvas'),player,yaw,true);}}

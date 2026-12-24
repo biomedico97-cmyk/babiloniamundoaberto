@@ -18,7 +18,7 @@ export class RoomEnvironment extends Scene {
     const roomMaterial = new MeshStandardMaterial({ side: BackSide });
     const boxMaterial = new MeshStandardMaterial();
 
-    const mainLight = new PointLight(0xffffff, 900, 28, 2);
+    const mainLight = new PointLight(0xffffff, 45, 28, 2);
     mainLight.position.set(0.418, 16.199, 0.300);
     this.add(mainLight);
 
@@ -44,12 +44,12 @@ export class RoomEnvironment extends Scene {
     }
 
     const lights = [
-      { color: 0xffffff, intensity: 100, pos: [-16.116, 14.37, 8.208], scale: [0.1, 2.428, 2.739] },
-      { color: 0xff0000, intensity: 17, pos: [-16.109, 18.021, -8.207], scale: [0.1, 2.425, 2.751] },
-      { color: 0xff0000, intensity: 17, pos: [14.904, 12.198, -1.832], scale: [0.15, 4.265, 6.331] },
-      { color: 0x0000ff, intensity: 17, pos: [-0.462, 8.89, 14.520], scale: [4.38, 5.441, 0.088] },
-      { color: 0xffffff, intensity: 20, pos: [3.235, 11.486, -12.541], scale: [2.5, 2.0, 0.1] },
-      { color: 0xffffff, intensity: 100, pos: [0.0, 20.0, 0.0], scale: [1.0, 0.1, 1.0] }
+      { color: 0xffffff, intensity: 4.5, pos: [-16.116, 14.37, 8.208], scale: [0.1, 2.428, 2.739] },
+      { color: 0xffd6b0, intensity: 1.8, pos: [-16.109, 18.021, -8.207], scale: [0.1, 2.425, 2.751] },
+      { color: 0xffd6b0, intensity: 1.8, pos: [14.904, 12.198, -1.832], scale: [0.15, 4.265, 6.331] },
+      { color: 0x9ec4ff, intensity: 1.8, pos: [-0.462, 8.89, 14.520], scale: [4.38, 5.441, 0.088] },
+      { color: 0xffffff, intensity: 2.2, pos: [3.235, 11.486, -12.541], scale: [2.5, 2.0, 0.1] },
+      { color: 0xffffff, intensity: 4.5, pos: [0.0, 20.0, 0.0], scale: [1.0, 0.1, 1.0] }
     ];
     for (const l of lights) {
       const m = new Mesh(geometry, new MeshBasicMaterial({ color: l.color }));

@@ -11,7 +11,7 @@ export function createAAA(renderer, camera, source, volumeScene, screenCam){
  const vertexShader='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
  const u={current:{value:lit.texture},history:{value:history.texture},depth:{value:source.depthTexture},size:{value:size},inverseVP:{value:inv},previousVP:{value:prev},valid:{value:0},high:{value:0}};
  const mat=new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,toneMapped:false,fragmentShader:`varying vec2 vUv;uniform sampler2D current,history,depth;uniform vec2 size;uniform mat4 inverseVP,previousVP;uniform float valid,high;
- vec3 sampleC(vec2 p){return texture2D(current,clamp(p,0.,1.)).rgb;} vec3 bright(vec3 c){return c*max(0.,1.-1.1/max(max(c.r,max(c.g,c.b)),.001));}
+ vec3 sampleC(vec2 p){vec3 s=texture2D(current,clamp(p,0.,1.)).rgb;return any(isnan(s))||any(isinf(s))?vec3(0.):clamp(s,0.,64.);} vec3 bright(vec3 c){return c*max(0.,1.-1.1/max(max(c.r,max(c.g,c.b)),.001));}
  void main(){vec2 uv=vUv,px=1./size;float d=texture2D(depth,uv).r;vec3 c=sampleC(uv),lo=c,hi=c,bloom=vec3(0.);float ao=0.;vec4 world=inverseVP*vec4(uv*2.-1.,d*2.-1.,1.);world/=world.w;vec4 old=previousVP*world;vec2 oldUV=old.xy/max(old.w,.0001)*.5+.5;vec2 vel=uv-oldUV;
  for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 dir=vec2(cos(a),sin(a));vec3 n=sampleC(uv+dir*px);lo=min(lo,n);hi=max(hi,n);bloom+=bright(sampleC(uv+dir*px*5.));if(d<.99999){vec2 q=clamp(uv+dir*px*5.,0.,1.);float nd=texture2D(depth,q).r;vec4 w=inverseVP*vec4(q*2.-1.,nd*2.-1.,1.);w/=w.w;float dist=length(w.xyz-world.xyz);ao+=step(nd+.00002,d)*(1.-smoothstep(.03,.65,dist));}}
  c*=1.-ao*.018;c+=bloom*.008;
