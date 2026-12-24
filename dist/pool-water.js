@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {POOL} from './pool-motion.js';
 
 // Shared pattern: trace a refracted light ray back to its entry point on the
-// moving water surface. Use the same field for the volume and tiled basin.
+// moving water surface. Used by the volumetric shafts and tiled basin.
 export const poolLightGLSL=`
 const vec3 poolMin=vec3(-3.30,-2.32,-8.50);
 const vec3 poolMax=vec3(3.30,.18,10.50);
@@ -18,7 +18,6 @@ vec2 poolEntry(vec3 p,vec3 ray){
  return p.xz-ray.xz*(depth/max(.08,-ray.y));
 }
 float poolFocus(vec2 p,float t){
- // Slow overlapping waves rather than high-contrast patterned bands.
  vec2 q=p*2.35;
  q+=vec2(sin(q.y*.49+t*.22),cos(q.x*.43-t*.19))*.48;
  float a=sin(q.x+sin(q.y*.83+t*.26)*.76+t*.14);
@@ -31,52 +30,198 @@ vec2 poolInterval(vec3 origin,vec3 dir,float maxDist){
  vec3 safeDir=mix(vec3(-1.),vec3(1.),step(vec3(0.),dir))*max(abs(dir),vec3(.000001));
  vec3 a=(poolMin-origin)/safeDir,b=(poolMax-origin)/safeDir;
  vec3 lo=min(a,b),hi=max(a,b);
- return vec2(max(0.,max(lo.x,max(lo.y,lo.z))),min(maxDist,min(hi.x,min(hi.y,hi.z))));
+ return vec2(max(0.,max(lo.x,max(lo.y,lo.z))),min(maxDist,min(hi.x,hi.y,hi.z)));
 }
 `;
 
-export function createPoolWater(lighting,skyDay,skyNight){
- const uniforms={skyDay:{value:skyDay},skyNight:{value:skyNight},time:{value:0},night:{value:0},lightDirection:lighting.direction,lightColor:lighting.color,lightPower:lighting.power,rippleEvents:{value:Array.from({length:4},()=>new THREE.Vector4(0,0,-20,0))}};
- const water=new THREE.Mesh(new THREE.PlaneGeometry(6.6,19),new THREE.ShaderMaterial({
-  uniforms,transparent:true,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,depthTest:true,
-  vertexShader:`varying vec2 poolUV; varying vec3 poolWorld;
-  void main(){poolUV=uv;poolWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`
- uniform sampler2D skyDay,skyNight;
- uniform float time,night,lightPower;uniform vec3 lightDirection,lightColor;
- uniform vec4 rippleEvents[4];varying vec2 poolUV;varying vec3 poolWorld;
- vec2 waves(vec2 p){
-  return vec2(sin(dot(p,vec2(4.1,2.2))+time*.54)*.023+sin(dot(p,vec2(-8.7,5.9))-time*.80)*.010+sin(p.y*17.+time*.96)*.004,
-  cos(dot(p,vec2(2.5,-4.8))+time*.62)*.019+cos(dot(p,vec2(10.8,3.5))-time*.72)*.009+cos(p.x*19.-time*.97)*.003);
+function createWaveNormalMap(size=256){
+ const c=document.createElement('canvas');c.width=c.height=size;
+ const ctx=c.getContext('2d'),img=ctx.createImageData(size,size),d=img.data;
+ const h=new Float32Array(size*size);
+ const tau=Math.PI*2;
+ for(let y=0;y<size;y++){
+  const v=y/size;
+  for(let x=0;x<size;x++){
+   const u=x/size;
+   const w1=Math.sin(u*tau*3+v*tau*2)*.38;
+   const w2=Math.cos(u*tau*5-v*tau*4)*.25;
+   const w3=Math.sin((u+v)*tau*7)*.16;
+   const w4=Math.cos((u*2-v)*tau*6)*.12;
+   h[y*size+x]=w1+w2+w3+w4;
+  }
  }
- void main(){
- vec2 local=(poolUV-.5)*vec2(6.6,19.);vec2 slope=waves(local);slope+=.0035*vec2(sin(local.x*23.1+local.y*15.3-time*1.4),cos(local.y*28.2-local.x*12.2+time*1.7));float rings=0.;
- for(int i=0;i<4;i++){
-  vec4 e=rippleEvents[i];float age=time-e.z;vec2 d=local-e.xy;float r=length(d);
-  float front=r-age*1.45;
-  float wave=cos(front*15.)*exp(-abs(front)*3.0)*exp(-max(age,0.)*1.5)*e.w*step(0.,age)*step(age,3.);
-  rings+=wave;slope+=normalize(d+vec2(.0001))*wave*.045;
+ const str=2.2;
+ for(let y=0;y<size;y++){
+  const ym=(y-1+size)%size,yp=(y+1)%size;
+  for(let x=0;x<size;x++){
+   const xm=(x-1+size)%size,xp=(x+1)%size;
+   const dx=(h[y*size+xp]-h[y*size+xm])*str;
+   const dy=(h[yp*size+x]-h[ym*size+x])*str;
+   const len=Math.hypot(dx,dy,1);
+   const i=(y*size+x)*4;
+   d[i]=Math.round(((-dx/len)*.5+.5)*255);
+   d[i+1]=Math.round(((-dy/len)*.5+.5)*255);
+   d[i+2]=Math.round(((1/len)*.5+.5)*255);
+   d[i+3]=255;
+  }
  }
- vec3 N=normalize(vec3(slope.x,1.,-slope.y));vec3 V=normalize(cameraPosition-poolWorld);
- float grazing=pow(1.-clamp(abs(dot(V,N)),0.,1.),5.);
- vec3 R=reflect(-V,N);
- vec2 skyUV=vec2(atan(R.z,R.x)*.159154943+.5,asin(clamp(R.y,-1.,1.))*.318309886+.5);
- vec3 reflected=mix(texture2D(skyDay,skyUV).rgb,texture2D(skyNight,skyUV).rgb,night);
- float fresnel=.0204+.9796*grazing; // Schlick-style grazing response
- // Panoramic sky reflection with Schlick Fresnel; no local geometry reflection.
- float rip=sin(dot(local,vec2(9.1,6.7))+time*1.75+sin(local.y*3.1-time)*1.4);
- float shimmer=pow(.5+.5*rip,9.)*.009;
- float glint=pow(max(0.,dot(normalize(lightDirection+V),N)),75.)*.085;
- float alpha=.075+grazing*.11+max(0.,rings)*.015;
- vec3 tint=mix(vec3(.060,.175,.166),vec3(.035,.071,.100),night);
- vec3 c=tint+lightColor*(glint+shimmer)*lightPower+vec3(.19,.32,.28)*max(0.,rings-.24)*.025;
- if(gl_FrontFacing){c=mix(c,reflected,fresnel);alpha=mix(alpha,.85,fresnel);}
- if(!gl_FrontFacing){alpha=.075+grazing*.11;c=tint*.86+lightColor*shimmer*lightPower;}
- gl_FragColor=vec4(c,clamp(alpha,.075,.85));
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }`}));
- water.rotation.x=-Math.PI/2;water.position.set(POOL.x,POOL.surface,POOL.z);
+ ctx.putImageData(img,0,0);
+ const tex=new THREE.CanvasTexture(c);
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.repeat.set(4,10);
+ tex.needsUpdate=true;
+ return tex;
+}
+
+function createCausticsTexture(size=256){
+ const c=document.createElement('canvas');c.width=c.height=size;
+ const ctx=c.getContext('2d'),img=ctx.createImageData(size,size),d=img.data;
+ const tau=Math.PI*2;
+ for(let y=0;y<size;y++){
+  const v=y/size;
+  for(let x=0;x<size;x++){
+   const u=x/size;
+   const a=Math.sin(u*tau*4+Math.sin(v*tau*3)*.85);
+   const b=Math.sin(v*tau*4+Math.cos(u*tau*3)*.85);
+   const cell=1-Math.min(1,Math.abs(a*b)*2.2);
+   const glow=Math.pow(cell,2.4);
+   const i=(y*size+x)*4;
+   d[i]=Math.round(glow*185);
+   d[i+1]=Math.round(glow*235);
+   d[i+2]=Math.round(glow*255);
+   d[i+3]=255;
+  }
+ }
+ ctx.putImageData(img,0,0);
+ const tex=new THREE.CanvasTexture(c);
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.repeat.set(3,8);
+ tex.colorSpace=THREE.SRGBColorSpace;
+ tex.needsUpdate=true;
+ return tex;
+}
+
+export function createPoolWater(){
+ const waveNormal=createWaveNormalMap(256);
+ const dayColor=new THREE.Color(0x3b8ea5);
+ const nightColor=new THREE.Color(0x1b4558);
+
+ const waterMat=new THREE.MeshPhysicalMaterial({
+  color:0x3b8ea5,
+  transparent:true,
+  opacity:0.68,
+  roughness:0.08,
+  metalness:0.1,
+  reflectivity:0.9,
+  clearcoat:1.0,
+  clearcoatRoughness:0.1,
+  envMapIntensity:1.5,
+  normalMap:waveNormal,
+  normalScale:new THREE.Vector2(0.35,0.35),
+  side:THREE.DoubleSide,
+  depthWrite:false
+ });
+
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(6.6,19),waterMat);
+ water.rotation.x=-Math.PI/2;
+ water.position.set(POOL.x,POOL.surface,POOL.z);
+ water.renderOrder=3;
+
+ // Animated caustics layer on pool bottom & inner walls (AdditiveBlending)
+ const causticsTex=createCausticsTexture(256);
+ const causticsMat=new THREE.MeshBasicMaterial({
+  map:causticsTex,
+  transparent:true,
+  opacity:0.25,
+  blending:THREE.AdditiveBlending,
+  depthWrite:false,
+  side:THREE.DoubleSide
+ });
+ const causticsGroup=new THREE.Group();
+ const floorCaustics=new THREE.Mesh(new THREE.PlaneGeometry(6.5,18.8),causticsMat);
+ floorCaustics.rotation.x=-Math.PI/2;
+ floorCaustics.position.set(0,POOL.bottom-POOL.surface+0.015,0);
+ floorCaustics.renderOrder=2;
+ causticsGroup.add(floorCaustics);
+
+ const wallH=POOL.surface-POOL.bottom;
+ const wallY=-wallH/2;
+ for(const s of [-1,1]){
+  const sideWall=new THREE.Mesh(new THREE.PlaneGeometry(18.8,wallH),causticsMat);
+  sideWall.position.set(s*3.26,wallY,0);
+  sideWall.rotation.y=-s*Math.PI/2;
+  causticsGroup.add(sideWall);
+  const endWall=new THREE.Mesh(new THREE.PlaneGeometry(6.5,wallH),causticsMat);
+  endWall.position.set(0,wallY,s*9.38);
+  if(s===1)endWall.rotation.y=Math.PI;
+  causticsGroup.add(endWall);
+ }
+ // Counter-rotate causticsGroup since water is rotated -PI/2 on X
+ causticsGroup.rotation.x=Math.PI/2;
+ water.add(causticsGroup);
+
+ // Pooled 3D ripple rings for player interaction
+ const rippleCount=8;
+ const rippleGeo=new THREE.RingGeometry(0.45,0.62,28);
+ const ripples=[];
+ for(let i=0;i<rippleCount;i++){
+  const mat=new THREE.MeshBasicMaterial({
+   color:0xdaf4ff,
+   transparent:true,
+   opacity:0,
+   side:THREE.DoubleSide,
+   depthWrite:false
+  });
+  const mesh=new THREE.Mesh(rippleGeo,mat);
+  mesh.visible=false;
+  mesh.position.z=0.012; // local Z is world +Y because water is rotated -PI/2 on X
+  mesh.renderOrder=4;
+  water.add(mesh);
+  ripples.push({mesh,mat,age:99,life:1.6,maxScale:2.4});
+ }
+ let rippleIdx=0;
+
+ water.userData.spawnRipple=(worldX,worldZ,power=1)=>{
+  const r=ripples[rippleIdx++%rippleCount];
+  r.age=0;
+  r.life=1.25+power*0.45;
+  r.maxScale=1.6+power*1.1;
+  r.mesh.position.x=THREE.MathUtils.clamp(worldX-POOL.x,-3.0,3.0);
+  r.mesh.position.y=THREE.MathUtils.clamp(-(worldZ-POOL.z),-9.1,9.1);
+  r.mesh.scale.setScalar(0.25);
+  r.mat.opacity=0.55;
+  r.mesh.visible=true;
+ };
+
+ water.userData.update=(dt,t,night=0,quality='balanced')=>{
+  // 1. Move normalMap offset continuously at different speeds
+  waveNormal.offset.x=(waveNormal.offset.x+dt*0.032)%1;
+  waveNormal.offset.y=(waveNormal.offset.y+dt*0.019)%1;
+
+  // 2. Integrate with day/night and quality selector
+  waterMat.color.copy(dayColor).lerp(nightColor,night);
+  waterMat.envMapIntensity=THREE.MathUtils.lerp(1.5,0.65,night);
+  waterMat.clearcoat=quality==='low'?0.45:1.0;
+
+  // 3. Animate caustics smoothly
+  const cOp=(quality==='low'?0.16:0.25)*(1-night*0.65);
+  causticsMat.opacity=cOp;
+  causticsTex.offset.x=(t*0.024)%1;
+  causticsTex.offset.y=(t*0.017)%1;
+  causticsTex.repeat.set(3+Math.sin(t*0.6)*0.22,8+Math.cos(t*0.5)*0.35);
+
+  // 4. Expand & fade player interaction ripples
+  for(const r of ripples){
+   if(!r.mesh.visible)continue;
+   r.age+=dt;
+   if(r.age>=r.life){r.mesh.visible=false;continue;}
+   const p=r.age/r.life;
+   const sc=THREE.MathUtils.lerp(0.25,r.maxScale,1-Math.pow(1-p,2));
+   r.mesh.scale.setScalar(sc);
+   r.mat.opacity=(1-p)*0.52;
+  }
+ };
+
  return water;
 }
 
