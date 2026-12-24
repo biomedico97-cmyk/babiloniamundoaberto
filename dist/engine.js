@@ -1,3 +1,4 @@
+import {questNear,advanceQuest,questHUD,resetQuests} from './map-quests.js?v=610';
 import {createControls} from './controls.js?v=543';
 import {createMultiplayer} from './multiplayer.js';
 import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js';
@@ -17,7 +18,7 @@ import {loadCitizens} from './citizens.js';
 import {createOriginalMarket} from './original-market.js';
 import {createRoyalHall,palaceGround,HALL_FLOOR} from './royal-hall.js?v=50';
 import {hallShaftGLSL} from './royal-lighting.js';
-import {createCity} from './city.js';
+import {createCity} from './city.js?v=610';
 import {createCityLife,loadCityVariants} from './city-life.js';
 import {createTorch,prepareForgeFire,setForgeQuality} from './torch-fire.js?v=41';
 import {createArcaneEncounter} from './arcane-vfx.js?v=42';
@@ -621,7 +622,7 @@ function usePortal(l){
  }
  return false;
 }
-function interact(){if(!active||cinematic.active||!$('journal').hidden||!$('city-map-dialog').hidden)return;const npc=socialNearest();if(npc){openNpc(npc);return;}const l=near();if(!l)return;hideCall();$('journal-role').hidden=true;$('npc-replay').hidden=true;$('dialogue-choices').replaceChildren();$('close-journal').textContent='Continuar';visited[zone].add(l.title);if(usePortal(l))return;$('journal-title').textContent=l.title;$('journal-text').textContent=l.text;offer=l.item?l:null;$('buy').hidden=!offer;$('buy').disabled=!!offer&&silver<offer.price;$('purchase-status').textContent='';if(offer)$('buy').textContent='Comprar '+offer.item+' · '+offer.price+' siclos';$('journal').hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
+function interact(){if(!active||cinematic.active||!$('journal').hidden||!$('city-map-dialog').hidden)return;if(advanceQuest(zone,player,n=>{silver+=n;wallet();saveProgress();})){questHUD(zone,player,active);return;}const npc=socialNearest();if(npc){openNpc(npc);return;}const l=near();if(!l)return;hideCall();$('journal-role').hidden=true;$('npc-replay').hidden=true;$('dialogue-choices').replaceChildren();$('close-journal').textContent='Continuar';visited[zone].add(l.title);if(usePortal(l))return;$('journal-title').textContent=l.title;$('journal-text').textContent=l.text;offer=l.item?l:null;$('buy').hidden=!offer;$('buy').disabled=!!offer&&silver<offer.price;$('purchase-status').textContent='';if(offer)$('buy').textContent='Comprar '+offer.item+' · '+offer.price+' siclos';$('journal').hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
 $('npc-replay').onclick=async()=>{const n=social.active;if(!n)return;if(!soundOn){applySettings({sound:true},{notify:false});await setSound(true);}if(social.active===n)say($('journal-text').textContent,n.profile);};
 $('interact').onclick=interact;$('close-journal').onclick=closeDialogue;
 let marketGain=null,cascadeLoop=null,poolLoop=null;
@@ -764,7 +765,7 @@ function animate(now){requestAnimationFrame(animate);let elapsed=Math.max(.001,(
  const npc=active?socialNearest():null,l=active?near():null;$('hint').hidden=(!npc&&!l)||!$('journal').hidden;
  if(npc)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Conversar · ':'E · Conversar · ')+npc.profile.name;
  else if(l)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?(l.portal?'Entrar · ':'Explorar · '):'E · ')+l.title;
- $('interact').hidden=!active||(!npc&&!l)||!$('journal').hidden||cinematic.active||!$('city-map-dialog').hidden;$('interact').disabled=(!npc&&!l)||!$('journal').hidden;$('interact').textContent=npc?'Conversar':l?.portal?'Entrar':'Explorar';
+ questHUD(zone,player,active&&!cinematic.active);const questReady=questNear(zone,player);$('interact').hidden=!active||(!npc&&!l&&!questReady)||!$('journal').hidden||cinematic.active||!$('city-map-dialog').hidden;$('interact').disabled=(!npc&&!l&&!questReady)||!$('journal').hidden;$('interact').textContent=questReady?'Concluir objetivo':npc?'Conversar':l?.portal?'Entrar':'Explorar';
  if(sessionStarted&&now-lastSaveAt>10000){lastSaveAt=now;saveProgress();}
  if(now-metricAt>700){metricAt=now;$('metric').textContent=Math.round(fps)+' FPS · '+visited[zone].size+'/'+currentLocations().length+' locais'+(diveDepth>.25?' · Mergulho '+diveDepth.toFixed(1)+' m':swimming?' · Nadando':'');}
 }
@@ -814,6 +815,7 @@ function restoreGame(s){
  invitation=s.invitation;$('objective').textContent=s.objective;$('objective').hidden=!s.objective;wallet();enterGame();
 }
 function newGame(){
+ resetQuests();
  arcaneEnabled=false;for(const a of Object.values(arcane))a.setActive(false);updateArcaneButton();silver=20;inventory.clear();npcPurchases.clear();for(const v of Object.values(visited))v.clear();invitation=false;$('objective').textContent='';$('objective').hidden=true;
  phase=0;phaseTarget=0;lastPhase=-1;holdTime=0;$('time').textContent='Anoitecer';
  switchZone('city',initialPositions.city,0);resetPositions();wallet();enterGame();cinematic.start();

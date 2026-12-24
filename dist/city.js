@@ -1,3 +1,4 @@
+import {drawQuestMarkers} from './map-quests.js?v=610';
 import * as T from './vendor/three.module.js';
 import {placeModel,gateDimensions} from './original-market.js';
 import {createDatePalm} from './original-market-palms.js';
@@ -262,7 +263,7 @@ export function createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex,b
    if(expanded){ctx.fillStyle='#202b25';ctx.font='bold 10px system-ui';ctx.textAlign='center';const words=l.name.split(' '),lines=[];let line='';for(const word of words){if((line+' '+word).length>18&&line){lines.push(line);line=word;}else line=(line+' '+word).trim();}if(line)lines.push(line);lines.forEach((t,i)=>ctx.fillText(t,px(l.x),pz(l.z)+(i-(lines.length-1)/2)*11,Math.max(31,l.w*scale-2)));}}
   ctx.fillStyle='#24466a';rect(0,80,20,6,'#24466a');
   if(expanded){ctx.fillStyle='#fff5d9';ctx.textAlign='center';ctx.font='bold 11px system-ui';ctx.fillText('E U F R A T E S',px(45),pz(108));}
-  ctx.save();ctx.translate(px(player.x),pz(player.z));ctx.rotate(-yaw);ctx.fillStyle='#fff9d4';ctx.strokeStyle='#152820';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  drawQuestMarkers(ctx,px,pz,expanded);ctx.save();ctx.translate(px(player.x),pz(player.z));ctx.rotate(-yaw);ctx.fillStyle='#fff9d4';ctx.strokeStyle='#152820';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
  }
  return {group,free,addObstacle:block,height:cityHeight,locations,portals,update,drawMap,spawn:new T.Vector3(0,0,144),buildings:mapBuildings,blocks,roads:{x:XROADS,z:ZROADS},lots:LOTS};
 }

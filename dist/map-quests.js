@@ -1,0 +1,14 @@
+export const routes=[
+{title:'A chegada à Babilônia',steps:[{x:0,z:132,label:'Margem do Eufrates'},{x:0,z:76,label:'Portão de Ishtar'},{x:0,z:48,label:'Via Processional'}],reward:30},
+{title:'Rota dos comerciantes',steps:[{x:0,z:24,label:'Entrada do mercado'},{x:0,z:0,label:'Cruzamento central'},{x:0,z:48,label:'Retorno pela Via Processional'}],reward:45},
+{title:'O decreto do rei',steps:[{x:0,z:-24,label:'Acesso ao palácio'},{x:0,z:-48,label:'Via real'},{x:0,z:-96,label:'Caminho dos escribas'}],reward:60},
+{title:'Os segredos dos jardins',steps:[{x:0,z:62,label:'Acesso aos jardins'},{x:0,z:87,label:'Margem norte'},{x:0,z:48,label:'Retorno à cidade'}],reward:75}
+];
+let state={mission:0,step:0};try{const s=JSON.parse(localStorage.getItem('babylon-map-quests-v1'));if(s&&Number.isInteger(s.mission)&&s.mission>=0&&s.mission<=routes.length&&Number.isInteger(s.step)&&s.step>=0&&s.step<(routes[s.mission]?.steps.length||1))state=s;}catch{}
+const save=()=>{try{localStorage.setItem('babylon-map-quests-v1',JSON.stringify(state));}catch{}};
+export function resetQuests(){state={mission:0,step:0};save();}
+export function target(){return routes[state.mission]?.steps[state.step];}
+export function questNear(zone,p){const t=target();return zone==='city'&&t&&Math.hypot(p.x-t.x,p.z-t.z)<4;}
+export function advanceQuest(zone,p,reward){if(!questNear(zone,p))return false;const m=routes[state.mission];state.step++;if(state.step===m.steps.length){state.mission++;state.step=0;reward(m.reward);}save();return true;}
+export function questHUD(zone,p,active){const el=document.getElementById('quest-hud');if(!el)return;el.hidden=!active;const m=routes[state.mission],t=target();const msg=m?m.title+' · '+(state.step+1)+'/'+m.steps.length+' · '+t.label+(zone==='city'?' · '+Math.round(Math.hypot(p.x-t.x,p.z-t.z))+' m':' · Volte à cidade'):'Campanha de exploração concluída';if(el.textContent!==msg)el.textContent=msg;const list=document.getElementById('quest-list');if(list){const txt=routes.map((r,i)=>(i<state.mission?'✓ ':i===state.mission?'◆ ':'○ ')+r.title).join(' | ');if(list.textContent!==txt)list.textContent=txt;}}
+export function drawQuestMarkers(ctx,px,pz,expanded){const t=target();if(!t)return;ctx.save();const x=px(t.x),y=pz(t.z),r=expanded?9:6;ctx.translate(x,y);ctx.fillStyle='#ffd35a';ctx.strokeStyle='#39240d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.lineTo(-r,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#30200c';ctx.font='bold '+(expanded?12:9)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,0);if(expanded){ctx.font='bold 11px system-ui';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle='#18251e';ctx.strokeText(t.label,0,-r-3);ctx.fillStyle='#fff4bd';ctx.fillText(t.label,0,-r-3);}ctx.restore();}
