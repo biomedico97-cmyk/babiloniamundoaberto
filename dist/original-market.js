@@ -15,7 +15,7 @@ const tex=(type,base)=>{
 };
 const mat=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const tiled=(kind,c,r=.85)=>{const t=tex(kind,c);return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.055,roughness:r})};
-const clay=tiled('brick','#ad7c4a'),sand=tiled('brick','#c99a66'),blue=tiled('brick','#175b84',.48),darkBlue=tiled('tile','#103f63',.48),gold=mat(0xc49a48,.5,.45),cream=mat(0xe4c18b),wood=mat(0x68452a),dark=mat(0x271d17),soil=tiled('sand','#b99364'),road=tiled('tile','#b5a089'),red=mat(0x8a3325),leaf=mat(0x334e2b),leaf2=mat(0x627842),bronze=mat(0x776042,.53,.6);
+const clay=tiled('brick','#ad7c4a'),sand=tiled('brick','#c99a66'),blue=tiled('brick','#175b84',.48),blueVase=mat(0x175b84,.8,.25),darkBlue=tiled('tile','#103f63',.48),gold=mat(0xc49a48,.8,.25),cream=mat(0xe4c18b),wood=mat(0x68452a),dark=mat(0x271d17),soil=tiled('sand','#b99364'),road=tiled('tile','#b5a089'),red=mat(0x8a3325),leaf=mat(0x334e2b),leaf2=mat(0x627842),bronze=mat(0x776042,.53,.6);
 const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,16,12),cylGeo=new T.CylinderGeometry(1,1,1,14);
 const bevelCache=new Map();
 function gel(mesh){return mesh;}
@@ -27,7 +27,7 @@ function rounded(parent,m,x,y,z,w,h,d,b=.05){const key=[w,h,d,b].join();if(!beve
 function group(parent,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g}
 function repeatMat(m,w,h){const q=m.clone();for(const key of ["map","normalMap","roughnessMap","bumpMap"]){if(m[key]){q[key]=m[key].clone();q[key].repeat.set(w,h);q[key].needsUpdate=true}}return q}
 const fabrics=[mat(0xa24931),mat(0x1e5d69),mat(0xc9a363),mat(0x746449),mat(0x735146)];
-export function upgradeMaterials(){for(const [m,k] of [[clay,'brick'],[sand,'brick'],[blue,'blue'],[darkBlue,'blue'],[road,'road']])applyMaps(m,k);for(const m of fabrics)applyMaps(m,'cloth');gold.roughness=.32;gold.metalness=.78;bronze.metalness=.65;}
+export function upgradeMaterials(){for(const [m,k] of [[clay,'brick'],[sand,'brick'],[blue,'blue'],[darkBlue,'blue'],[road,'road']])applyMaps(m,k);for(const m of fabrics)applyMaps(m,'cloth');gold.roughness=.25;gold.metalness=.8;blueVase.roughness=.25;blueVase.metalness=.8;if(blue.normalMap){blueVase.map=blue.map;blueVase.normalMap=blue.normalMap;blueVase.normalScale=new T.Vector2(1.1,1.1);blueVase.needsUpdate=true;}bronze.metalness=.65;}
 export function placeModel(model,parent,{x=0,y=0,z=0,height,width,depth,rotation=0}){
  if(!model)return null;
  const {root,bounds,size}=model;
@@ -106,7 +106,7 @@ function makeWorld(scene,assets={},options={}){
  const px=-1.9+i*.52,pz=rand()*.8-.4,height=.42+rand()*.27;
  const model=i===0?assets.vase:i===3?assets.pot:i===6?assets.vase:null;
  if(model)placeModel(model,imported,{x:x+px,y:1.02,z:z+pz,height:height*.93,rotation:i*.8});
- else pot(g,px,1.02,pz,height,i%3===0?red:i%3===1?cream:blue);
+ else pot(g,px,1.02,pz,height,i%3===0?red:i%3===1?cream:blueVase);
  }for(const s of [-1,1]){
   if(assets.pot)placeModel(assets.pot,imported,{x:x+s*2.2,z:z+1.4,height:.77,rotation:s*.7});
   else pot(g,s*2.2,0,1.4,.86,clay);

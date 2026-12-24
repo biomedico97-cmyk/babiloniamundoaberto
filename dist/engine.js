@@ -214,10 +214,10 @@ function mapped(tex,rx,ry,roughness,metalness=0){
   options.aoMap=r;options.aoMapIntensity=.65;
   options.metalnessMap=r;options.metalness=metalness>0?1:0;
   options.roughness=1;
- }else{const n=tex.normalMap.clone();n.repeat.set(rx,ry);options.normalMap=n;options.normalScale=new THREE.Vector2(.55,.55);}
+ }else{const n=tex.normalMap.clone();n.repeat.set(rx,ry);options.normalMap=n;const ns=tex.kind==='glaze'?1.25:.55;options.normalScale=new THREE.Vector2(ns,ns);}
  const mat=new THREE.MeshStandardMaterial(options);materialCache.set(key,mat);return mat;
 }
-const stone=mapped(stoneTex,1,1,.83),sand=mapped(stoneTex,2,2,.88),blue=mapped(blueTex,1,1,.7,.04),floor=mapped(floorTex,14,22,.92),gold=mapped(palaceBronzeTex,1,1,.73,.75),goldBright=mapped(palaceGoldTex,1,1,.65,.66),dark=new THREE.MeshStandardMaterial({color:0x203429,roughness:.88}),marble=mapped(palaceMarbleTex,1,1,.81),wood=mapped(cedarTex,3,1,.9),green=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,side:THREE.DoubleSide,vertexColors:true});
+const stone=mapped(stoneTex,1,1,.83),sand=mapped(stoneTex,2,2,.88),blue=mapped(blueTex,1,1,.7,.04),floor=mapped(floorTex,14,22,.92),gold=new THREE.MeshStandardMaterial({map:palaceBronzeTex.map,normalMap:palaceBronzeTex.normalMap,normalScale:new THREE.Vector2(.9,.9),metalness:.8,roughness:.25}),goldBright=new THREE.MeshStandardMaterial({map:palaceGoldTex.map,normalMap:palaceGoldTex.normalMap,normalScale:new THREE.Vector2(.9,.9),metalness:.8,roughness:.25}),blueVase=new THREE.MeshStandardMaterial({map:blueTex.map,normalMap:blueTex.normalMap,normalScale:new THREE.Vector2(.8,.8),metalness:.8,roughness:.25}),dark=new THREE.MeshStandardMaterial({color:0x203429,roughness:.88}),marble=mapped(palaceMarbleTex,1,1,.81),wood=mapped(cedarTex,3,1,.9),green=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,side:THREE.DoubleSide,vertexColors:true});
 const unit=new THREE.BoxGeometry(1,1,1),rounded=new THREE.BoxGeometry(1,1,1,3,3,3);
 const rp=rounded.attributes.position,rn=rounded.attributes.normal;
 for(let i=0;i<rp.count;i++){const orig=new THREE.Vector3(rp.getX(i),rp.getY(i),rp.getZ(i));const p=orig.clone();for(const a of ['x','y','z'])if(Math.abs(p[a])<.49)p[a]=Math.sign(p[a])*.463;const q=p.clone().clampScalar(-.463,.463),n=p.clone().sub(q).normalize();p.copy(q).addScaledVector(n,.037);rp.setXYZ(i,p.x,p.y,p.z);rn.setXYZ(i,n.x,n.y,n.z);}
@@ -308,8 +308,9 @@ const guardianPromise=loadStaticGLB('./assets/babylon_winged_lion.glb',Math.min(
 function reliefMaterial(idx){
  if(!reliefAtlas)return goldBright;
  const c=texCanvas(512,512,(g,w,h)=>quadrant(reliefAtlas,idx,g,w,h)),b=document.createElement('canvas');b.width=b.height=512;const bg=b.getContext('2d'),a=c.getContext('2d').getImageData(0,0,512,512);for(let i=0;i<a.data.length;i+=4){let r=a.data[i],g=a.data[i+1],bl=a.data[i+2];const v=idx===3?(.3*r+.6*g+.1*bl):Math.min(255,Math.max(0,90+(r-bl)*.8));a.data[i]=a.data[i+1]=a.data[i+2]=v;}bg.putImageData(a,0,0);
- const t=new THREE.CanvasTexture(c),bump=new THREE.CanvasTexture(b);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;bump.anisotropy=4;
- return new THREE.MeshStandardMaterial({map:t,bumpMap:bump,bumpScale:.075,roughness:.72,metalness:.035});
+ const t=new THREE.CanvasTexture(c),norm=normalFromHeight(b);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;norm.anisotropy=4;
+ const isGoldRelief=idx===1||idx===2;
+ return new THREE.MeshStandardMaterial({map:t,normalMap:norm,normalScale:new THREE.Vector2(1.15,1.15),roughness:isGoldRelief?.25:.55,metalness:isGoldRelief?.8:.25});
 }
 const reliefLion=reliefMaterial(0),reliefWing=reliefMaterial(1),reliefRosette=reliefMaterial(2),reliefStone=reliefMaterial(3);
 function panelMesh(x,y,z,w,h,rot,mat){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);o.position.set(x,y,z);o.rotation.y=rot;o.receiveShadow=true;scene.add(o);return o;}
@@ -352,7 +353,7 @@ const clay=new THREE.MeshStandardMaterial({color:0x985b35,roughness:.78}),leaf=n
 const leafVertices=[],leafColors=[];for(let i=0;i<190;i++){let a=rand()*Math.PI*2,r=Math.sqrt(rand())*.44,y=.75+rand()*.63;let cx=Math.cos(a)*r,cz=Math.sin(a)*r,dx=Math.cos(a+.7),dz=Math.sin(a+.7),len=.10+rand()*.13,wd=.045+rand()*.025;const aa=[cx-dx*len,y-.02,cz-dz*len],bb=[cx+dz*wd,y+.015,cz-dx*wd],cc=[cx+dx*len,y+.05,cz+dz*len],dd=[cx-dz*wd,y+.015,cz+dx*wd];leafVertices.push(...aa,...bb,...cc,...aa,...cc,...dd);let t=.45+rand()*.5;for(let j=0;j<6;j++)leafColors.push(.13*t,.24*t,.055*t);}
 const shrubGeo=new THREE.BufferGeometry();shrubGeo.setAttribute('position',new THREE.Float32BufferAttribute(leafVertices,3));shrubGeo.setAttribute('color',new THREE.Float32BufferAttribute(leafColors,3));shrubGeo.computeVertexNormals();const shrubMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.88});
 for(const s of [-1,1])for(const z of [-15,-5,5,16]){
- const x=s*12.3;const p=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.28,0),new THREE.Vector2(.44,.16),new THREE.Vector2(.5,.55),new THREE.Vector2(.39,.78),new THREE.Vector2(.46,.83),new THREE.Vector2(.46,.89)],16),clay);p.position.set(x,0,z);p.castShadow=true;scene.add(p);
+ const x=s*12.3;const p=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.28,0),new THREE.Vector2(.44,.16),new THREE.Vector2(.5,.55),new THREE.Vector2(.39,.78),new THREE.Vector2(.46,.83),new THREE.Vector2(.46,.89)],16),s===1&&z===5?blueVase:clay);p.position.set(x,0,z);p.castShadow=true;scene.add(p);
  const o=new THREE.Mesh(shrubGeo,shrubMat);o.position.set(x,.03,z);o.rotation.y=rand()*Math.PI;o.castShadow=true;scene.add(o);
 }
  // Baked-in procedural contact occlusion decals, no full-screen SSAO pass.
