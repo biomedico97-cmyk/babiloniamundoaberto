@@ -3,7 +3,7 @@ import {createLionEncounter,createQuestBeacon} from './lion-hunt.js';
 import {createSoldierBattle} from './sword-battle.js';
 import {createControls} from './controls.js?v=543';
 import {createMultiplayer} from './multiplayer.js';
-import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js?v=612';
+import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js?v=613';
 import {createCinematic} from "./cinematic.js?v=545";
 import * as THREE from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';

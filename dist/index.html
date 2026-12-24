@@ -63,6 +63,6 @@ html,body,#view,#hud,#touch,#interact{user-select:none;-webkit-user-select:none;
 </div>
 <div id="cinematic-overlay" hidden><div class="cinema-top"></div><div class="cinema-bottom"></div><div id="cinematic-caption"></div><button id="cinematic-skip">Pular introdução · Esc</button></div>
 <script type="module" src="./menu-ui.js"></script>
-<script type="module">import('./engine.js?v=612').catch(error=>{console.error(error);document.getElementById('error').textContent='Falha ao carregar o mundo: '+(error.message||error);document.getElementById('start').textContent='Recarregar jogo';document.getElementById('start').disabled=false;document.getElementById('start').onclick=()=>location.reload();});</script>
+<script type="module">import('./engine.js?v=613').catch(error=>{console.error(error);document.getElementById('error').textContent='Falha ao carregar o mundo: '+(error.message||error);document.getElementById('start').textContent='Recarregar jogo';document.getElementById('start').disabled=false;document.getElementById('start').onclick=()=>location.reload();});</script>
 <script type="module" src="./missions.js?v=550"></script>
 <script type="module" src="./cover-loop.js?v=550"></script></body></html>
