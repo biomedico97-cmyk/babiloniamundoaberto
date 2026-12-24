@@ -1,4 +1,4 @@
-import {drawQuestMarkers} from './map-quests.js?v=610';
+import {drawQuestMarkers} from './map-quests.js?v=611';
 import * as T from './vendor/three.module.js';
 import {placeModel,gateDimensions} from './original-market.js';
 import {createDatePalm} from './original-market-palms.js';

@@ -1,4 +1,4 @@
-import {questNear,advanceQuest,questHUD,resetQuests} from './map-quests.js?v=610';
+import {questNear,advanceQuest,questHUD,resetQuests} from './map-quests.js?v=611';
 import {createControls} from './controls.js?v=543';
 import {createMultiplayer} from './multiplayer.js';
 import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js';
@@ -18,7 +18,7 @@ import {loadCitizens} from './citizens.js';
 import {createOriginalMarket} from './original-market.js';
 import {createRoyalHall,palaceGround,HALL_FLOOR} from './royal-hall.js?v=50';
 import {hallShaftGLSL} from './royal-lighting.js';
-import {createCity} from './city.js?v=610';
+import {createCity} from './city.js?v=611';
 import {createCityLife,loadCityVariants} from './city-life.js';
 import {createTorch,prepareForgeFire,setForgeQuality} from './torch-fire.js?v=41';
 import {createArcaneEncounter} from './arcane-vfx.js?v=42';
