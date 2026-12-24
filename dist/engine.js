@@ -6,6 +6,7 @@ import {createMultiplayer} from './multiplayer.js';
 import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js';
 import {createCinematic} from "./cinematic.js?v=545";
 import * as THREE from './vendor/three.module.js';
+import {RoomEnvironment} from './vendor/RoomEnvironment.js';
 import {createPoolWater,poolStone,poolLightGLSL} from './pool-water.js?v=41';
 import {loadStaticGLB} from './vendor/static-glb.js';
 import {createBirdFlocks,skyState} from './world-life.js';
@@ -33,7 +34,7 @@ let renderer;
 try { renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'}); }
 catch(e){setMenuError('WebGL 2 indisponível neste navegador. Abra em um navegador com aceleração gráfica ativada.');throw e;}
 view.appendChild(renderer.domElement);
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(64,1,.1,110);
 const multiplayer=createMultiplayer(scene);
 const sky=new THREE.Color(0x9fbed3);scene.background=sky;
@@ -70,7 +71,8 @@ function prefilterSky(t){
  const low=radianceSky(t.image,t===envNight);
  const rt=pmrem.fromEquirectangular(low);low.dispose();return rt;
 }
-const dayLighting=prefilterSky(env),nightLighting=prefilterSky(envNight);pmrem.dispose();
+const roomEnv=new RoomEnvironment();
+const dayLighting=prefilterSky(env),nightLighting=prefilterSky(envNight),roomLighting=pmrem.fromScene(roomEnv,.04);roomEnv.dispose();pmrem.dispose();
 scene.environment=dayLighting.texture;scene.environmentIntensity=.56;scene.background=env;scene.backgroundIntensity=1.05;
 // Moving photographic cloud layer. Directions are world-relative but camera translation
 // is removed, so sky stays at infinity, including in the planar water reflection.
@@ -507,7 +509,7 @@ function updateWorldTime(dt,now){
   hemi.intensity=THREE.MathUtils.lerp(.72,.38,state.night)-.10*state.sunset;
   fill.intensity=THREE.MathUtils.lerp(.18,.25,state.night);
   scene.fog.color.copy(dayFog).lerp(duskFog,state.sunset).lerp(nightFog,state.night);
-  scene.environment=state.night>.82?nightLighting.texture:dayLighting.texture;
+  scene.environment=zone==='palace'?roomLighting.texture:(state.night>.82?nightLighting.texture:dayLighting.texture);
   scene.environmentIntensity=state.night>.82?THREE.MathUtils.lerp(.12,.35,(state.night-.82)/.18):THREE.MathUtils.lerp(.56,.10,state.night)-.10*state.sunset;
   if(skyMaterial){
    skyMaterial.uniforms.sunDirection.value.copy(sunDir);
