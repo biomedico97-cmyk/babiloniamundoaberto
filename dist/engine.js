@@ -23,6 +23,25 @@ import {createCityLife,loadCityVariants} from './city-life.js';
 import {createTorch,prepareForgeFire,setForgeQuality} from './torch-fire.js?v=41';
 import {createArcaneEncounter} from './arcane-vfx.js?v=42';
 import {createGuardianSplatPilot} from './guardian-splats.js';
+import {loadHYWorld} from './hy-world.js';
+let hyScene=null,hyGeneration=0;
+const hyEnabled=new URLSearchParams(location.search).get('hyworld')==='1';
+async function hyZone(next){
+ const token=++hyGeneration;
+ if(hyScene){hyScene.dispose();hyScene=null;}
+ if(!hyEnabled||next!=='palace')return;
+ try{
+ const configUrl='./assets/hy-world/palace.json';
+ const response=await fetch(configUrl);if(!response.ok)throw Error('Cenário HY-World ainda não instalado');
+ const config=await response.json();if(token!==hyGeneration)return;
+ const url=new URL(config.file,new URL(configUrl,location.href));
+ if(url.origin!==location.origin||!url.pathname.endsWith('.ply'))throw Error('Arquivo PLY local obrigatório');
+ const loaded=await loadHYWorld({renderer,scene,camera,url:url.href,position:config.position,rotation:config.rotation,scale:config.scale});
+ if(token!==hyGeneration){loaded.dispose();return;}hyScene=loaded;
+ }catch(e){console.warn('HY-World: cenário original preservado',e);}
+}
+function hyFallback(){if(!hyScene)return false;hyScene.dispose();hyScene=null;return true;}
+
 import {configureMenu,setMenuError,markSave,setLocation,showMenu,hideMenu,applySettings,getSettings} from './menu-ui.js';
 import {writeSave,validateSave} from './game-save.js';
 const $=id=>document.getElementById(id);
@@ -543,7 +562,7 @@ function switchZone(next,entry=null,direction=null){
  jumpClock=-1;jumpY=0;wetPlayer=false;swimming=false;diveRequested=false;diveDepth=0;underwater=false;keys.clear();splash.visible=false;yaw=direction??(next==='palace'?-.15:0);pitch=next==='palace'?.035:-.02;
  sun.target.position.set(next==='city'?player.x:0,0,next==='city'?player.z:next==='palace'?-9:0);sun.position.copy(lightDir).multiplyScalar(40).add(sun.target.position);palaceGroup.visible=next==='palace';garden.group.visible=next==='gardens';market.group.visible=next==='market';city.group.visible=next==='city';camera.far=next==='city'?300:110;camera.updateProjectionMatrix();$('journal').hidden=true;$('city-map-dialog').hidden=true;$('map-toggle').hidden=next!=='city';
  const m=zoneMeta[next];$('area').textContent=m[0];$('zone').value=next;setLocation(next);renderer.shadowMap.needsUpdate=true;
- $('wallet').hidden=next!=='market'&&next!=='city';splatPilot?.zoneChanged(next);if(next==='palace')ensureNoblewoman();
+ $('wallet').hidden=next!=='market'&&next!=='city';splatPilot?.zoneChanged(next);void hyZone(next);if(next==='palace')ensureNoblewoman();
  if(daniel){daniel.root.position.copy(player);daniel.root.rotation.y=Math.PI*.5;}
  updateArcaneButton();
 }
@@ -761,7 +780,7 @@ function animate(now){requestAnimationFrame(animate);let elapsed=Math.max(.001,(
  water.material.uniforms.night.value=skyState(phase).night;
  cinematic.update(dt);camera.updateMatrixWorld();if(zone==='city'){city.update(lifeTime,daylight.night,player,quality);cityLife?.update(dt,lifeTime,daylight.night,player,quality,social.active||callNpc);if(frame%9===0&&quality!=='low'&&cityLife?.visibleCount)renderer.shadowMap.needsUpdate=true;if(Math.hypot(sun.target.position.x-player.x,sun.target.position.z-player.z)>7){sun.target.position.set(Math.round(player.x/7)*7,0,Math.round(player.z/7)*7);sun.position.copy(lightDir).multiplyScalar(40).add(sun.target.position);renderer.shadowMap.needsUpdate=true;}if(frame%10===0){city.drawMap($('minimap'),player,yaw);if(!$('city-map-dialog').hidden)city.drawMap($('city-map-canvas'),player,yaw,true);}}if(zone==='palace'&&royalHall){royalHall.update(lifeTime,daylight.night,torchAmount,player);for(const npc of [noblewoman,nobleman].filter(Boolean)){npc.update(dt,player,quality,social.active===npc||callNpc===npc);if(frame%5===0&&quality!=='low')renderer.shadowMap.needsUpdate=true;}}if(zone==='gardens')garden.update(lifeTime,skyState(phase).night,torchAmount);if(zone==='market'){market.update(dt,lifeTime,daylight.night,torchAmount,player,quality,social.active||callNpc);if(frame%12===0)renderer.shadowMap.needsUpdate=true;}arcane[zone]?.update(dt,lifeTime,player);updateSocial();updateAmbience();water.material.uniforms.time.value=now*.001;volume.uniforms.time.value=now*.001;volume.uniforms.invProjection.value.copy(camera.projectionMatrixInverse);volume.uniforms.cameraWorld.value.copy(camera.matrixWorld);
  function drawFrame(){if(quality==='low'&&zone!=='palace'&&!underwater){aaa.reset();renderer.render(scene,camera);}else{renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);aaa.render(quality,zone);}}
- try{drawFrame();splatPilot?.afterRender();}catch(error){if(!splatPilot?.fallback())throw error;console.warn('Gaussian: restaurando malha',error);renderer.setRenderTarget(null);drawFrame();}renderer.shadowMap.autoUpdate=false;
+ try{drawFrame();splatPilot?.afterRender();if(hyScene?.layer.reportedRenderError)hyFallback();}catch(error){if(!hyFallback()&&!splatPilot?.fallback())throw error;console.warn('Gaussian: restaurando malha',error);renderer.setRenderTarget(null);drawFrame();}renderer.shadowMap.autoUpdate=false;
  const npc=active?socialNearest():null,l=active?near():null;$('hint').hidden=(!npc&&!l)||!$('journal').hidden;
  if(npc)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Conversar · ':'E · Conversar · ')+npc.profile.name;
  else if(l)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?(l.portal?'Entrar · ':'Explorar · '):'E · ')+l.title;
