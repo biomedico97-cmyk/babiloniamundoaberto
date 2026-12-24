@@ -1,0 +1,28 @@
+name: Bones experimental build
+on:
+  push:
+    branches: [experimental/bones-engine]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld cmake unzip zip xz-utils binutils pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libudev-dev libdbus-1-dev mesa-vulkan-drivers
+          curl -fsSLo /tmp/blood-install.sh https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+          sh /tmp/blood-install.sh --version 0.0.20
+      - name: Build and test prototype
+        run: bash experiments/bones/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bones-browser-prototype
+          path: .bones-work/build/web/babilonia
+          include-hidden-files: true
