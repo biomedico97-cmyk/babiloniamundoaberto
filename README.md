@@ -265,3 +265,22 @@ Validação: `node tools/test-hdr-textures.mjs` e as 13 suítes anteriores passa
 `normalFromHeight` tinha força presa ao tamanho do canvas; agora é por unidade de UV, com o mesmo valor exato nos 512 em uso, verificado por teste (3,57° em 512 e 1024). A afirmação da etapa anterior de que essa curva superestimava o relevo estava errada e foi corrigida: mede 3,8° a 7,8° contra 6,7° a 9,4° dos mapas regravados, com 79% a 90% de sobrevida no primeiro mipmap.
 O salão do palácio ganha sonda própria: um `CubeCamera` de 128 px captura a sala uma vez no carregamento e o `PMREMGenerator` prefiltra para `scene.environment`, no lugar da caixa de estúdio neutra do `RoomEnvironment` -- ouro e mármore refletiam um quarto genérico. Qualquer falha devolve o comportamento anterior, inclusive as intensidades.
 Validação: `node tools/test-hdr-textures.mjs` ampliado e as 13 suítes passam. O caminho da sonda nunca executou aqui, porque a prévia não tem WebGL 2; ver `RENDER-5.2.md`.
+
+### V46 — combate do Daniel
+
+A espada era presa por um transform escrito à mão e o golpe girava duas junções. Agora a pega vem do esqueleto: o
+frame do punho (`axis`, `palm`, `curl`, `center`, `reach`) é medido nos seis nós filhos de `RightHand`, o cabo de
+0,109 m fica dentro da palma (eixo a 0,000 m do punho, contatos a 0,022/0,038/0,044 m) e os dedos fecham por curva,
+com o polegar apertando num eixo próprio. O golpe passou a tabela de checkpoints interpolada por Hermite monotônica,
+com os valores de contato e acompanhamento ajustados por busca numérica sob limites articulares contra um alvo de
+ponta — escritos à mão, os sinais axiais saíram invertidos e a ponta andava 1,99 m para trás a 74 m/s.
+
+Ficou: 43,6 / 44,7 / 24,0 m/s de pico, contato em 168 ms, primeiro frame a 0,07 m/s, última a 0,17–0,24 do pico,
+cortes descendo cruzado e estocada projetando 0,22 m sem arrastar o corpo. O bug que dominou a sessão é do three:
+o mixer não reescreve um osso cujo valor amostrado não mudou, e rotação procedural absoluta em cima disso acumula
+— a guarda dobrava o joelho a 133° e subia o tornozelo 497 mm em 1 s. A correção é snapshot/restore ao redor de
+`mixer.update()`, não escrita absoluta.
+
+Validação: `node tools/test-daniel-combat.mjs` e as 14 suítes de `tools/test-*.mjs` passam. Nada aqui foi visto em
+GPU — o sandbox não tem libGL/EGL/Xvfb; `tools/render-daniel-combat.py` rasteriza a malha poseada no CPU e os PNGs
+de `tools/preview-daniel-combat-*.png` são leitura de pose, não aprovação visual. Ver `ANIMACAO-1.0.md`.

@@ -10,7 +10,7 @@ import {RoomEnvironment} from './vendor/RoomEnvironment.js';
 import {createPoolWater,poolStone,poolLightGLSL} from './pool-water.js?v=612';
 import {loadStaticGLB} from './vendor/static-glb.js';
 import {createBirdFlocks,skyState} from './world-life.js';
-import {loadDaniel} from './daniel.js?v=43';
+import {loadDaniel} from './daniel.js?v=44';
 import {loadNoblewoman} from './noblewoman.js';
 import {noblemanProfile} from './npc-dialogue.js';
 import {createSocialDirector,dialogueFor,purchaseOffer} from './npc-dialogue.js';
