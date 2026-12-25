@@ -3,7 +3,7 @@ import {createLionEncounter,createQuestBeacon} from './lion-hunt.js';
 import {createSoldierBattle} from './sword-battle.js';
 import {createControls} from './controls.js?v=543';
 import {createMultiplayer} from './multiplayer.js';
-import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js?v=617';
+import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js?v=618';
 import {createCinematic} from "./cinematic.js?v=545";
 import * as THREE from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
@@ -499,22 +499,23 @@ function resize(){const w=innerWidth,h=innerHeight,px=quality==='high'?Math.min(
 addEventListener('resize',resize);$('quality').onchange=e=>{applySettings({quality:e.target.value});};
 // Automatic compressed day cycle, with manual reversible transitions.
 const birds=createBirdFlocks(scene);
-let phase=0,phaseTarget=0,holdTime=0,lifeTime=0,shadowClock=0,lastPhase=-1;
+let phase=.5,phaseTarget=.5,holdTime=0,lifeTime=0,shadowClock=0,lastPhase=-1;
 const sunDir=new THREE.Vector3(),moonDir=new THREE.Vector3(.25,.5,-.83).normalize(),lightDir=new THREE.Vector3();
 const daySun=new THREE.Color(0xffdeb1),duskSun=new THREE.Color(0xff7d35),moonSun=new THREE.Color(0x82aaff),poolMoonColor=new THREE.Color(0x8dc7ff);
 const dayFog=new THREE.Color(0xa8bbc2),duskFog=new THREE.Color(0xd38d67),nightFog=new THREE.Color(0x223248);
 const dayHemi=new THREE.Color(0xb9d6f5),duskHemi=new THREE.Color(0xf0ad82),nightHemi=new THREE.Color(0x52699b);
 let torchAmount=0;
 function toggleNight(){
- phaseTarget=phaseTarget===0?1:0;holdTime=0;
- $('time').textContent=phaseTarget===1?'Amanhecer':'Anoitecer';
+ // Ciclo de tres estados: dia claro -> tarde dourada (o clima da capa) -> noite -> dia.
+ phaseTarget=phaseTarget===0?.5:phaseTarget===.5?1:0;holdTime=0;
+ $('time').textContent=phaseTarget===.5?'Tarde dourada':phaseTarget===1?'Noite':'Dia claro';
 }
 $('time').onclick=toggleNight;
 function updateWorldTime(dt,now){
  lifeTime+=dt;
  if(active&&phase===phaseTarget){
   holdTime+=dt;
-  if(holdTime>(phase===0?100:75)){toggleNight();}
+  if(holdTime>(phase===.5?1e12:phase===0?100:75)){toggleNight();}// a tarde dourada e o clima padrao e nao escapa sozinha
  }
  const step=dt/28;
  if(phase!==phaseTarget)phase=phaseTarget>phase?Math.min(phaseTarget,phase+step):Math.max(phaseTarget,phase-step);
@@ -530,6 +531,7 @@ function updateWorldTime(dt,now){
   hemi.intensity=THREE.MathUtils.lerp(.72,.38,state.night)-.10*state.sunset;
   fill.intensity=THREE.MathUtils.lerp(.18,.25,state.night);
   scene.fog.color.copy(dayFog).lerp(duskFog,state.sunset).lerp(nightFog,state.night);
+  scene.fog.density=.0055+.0009*state.sunset-.0014*state.night;
   scene.environment=zone==='palace'?(hallLighting||roomLighting).texture:(state.night>.82?nightLighting.texture:dayLighting.texture);
   // A sonda reconstruída agora aponta o céu para cima (antes caía no nadir) e traz um disco
   // solar: pico real 41,7 no sky-day.webp contra o teto antigo de 4,0. A intensidade externa é
@@ -852,7 +854,7 @@ function restoreGame(s){
 function newGame(){
  resetQuests();
  arcaneEnabled=false;for(const a of Object.values(arcane))a.setActive(false);updateArcaneButton();silver=20;inventory.clear();npcPurchases.clear();for(const v of Object.values(visited))v.clear();invitation=false;$('objective').textContent='';$('objective').hidden=true;
- phase=0;phaseTarget=0;lastPhase=-1;holdTime=0;$('time').textContent='Anoitecer';
+ phase=.5;phaseTarget=.5;lastPhase=-1;holdTime=0;$('time').textContent='Tarde dourada';
  switchZone('city',initialPositions.city,0);resetPositions();wallet();enterGame();if(!mobileSafe&&!compatibilitySafe)cinematic.start();
 }
 function applyEngineSettings(s){
@@ -899,7 +901,7 @@ requestAnimationFrame(animate);
 // Explicit photo mode for reproducible in-engine comparisons; does not save progress.
 if(new URLSearchParams(location.search).get('photo')==='hall'){
  switchZone('palace',new THREE.Vector3(0,HALL_FLOOR,-24.1),0);
- thirdPerson=false;pitch=.10;phase=0;phaseTarget=0;lastPhase=-1;setActive(true);
+ thirdPerson=false;pitch=.10;phase=.5;phaseTarget=.5;lastPhase=-1;setActive(true);
  document.body.classList.add('hall-photo');
  const style=document.createElement('style');style.textContent='body.hall-photo > :not(#view):not(style):not(script){visibility:hidden!important}';document.head.append(style);
 }
