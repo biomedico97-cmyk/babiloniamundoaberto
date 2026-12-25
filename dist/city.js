@@ -9,7 +9,7 @@ const LOTS=[
  {x:24,z:-24,w:36,d:38,name:'Palácio Real',kind:'palace',portal:{x:11.0,z:-24},text:'Atravesse o portal para entrar no Palácio Real e no Salão do Trono.'},
  {x:24,z:62,w:36,d:23,name:'Jardins Suspensos',kind:'gardens',portal:{x:11.0,z:62},text:'Entre nos terraços, fontes e jardins reais.'},
  {x:-24,z:24,w:36,d:38,name:'Mercado da Via Processional',kind:'market',portal:{x:-11.0,z:24},text:'Entre no mercado original, converse com comerciantes e compre produtos.'},
- {x:24,z:-120,w:38,d:39,name:'Recinto do Zigurate',kind:'future',text:'Terreno reservado para o grande zigurate e o recinto sagrado.'},
+ {x:24,z:-120,w:38,d:39,name:'Recinto do Zigurate',kind:'future',text:'O grande zigurate de Marduk domina o horizonte norte do recinto sagrado.'},
  {x:-24,z:-72,w:36,d:36,name:'Arquivo dos Escribas',kind:'future',text:'Área reservada para a biblioteca, escribas e futuras missões.'},
  {x:-72,z:-120,w:36,d:37,name:'Quartel Real',kind:'future',text:'Área reservada para a guarnição e treinamento dos soldados.'},
  {x:72,z:-72,w:36,d:36,name:'Templo de Marduk',kind:'future',text:'Área reservada para o templo e sua praça cerimonial.'},
@@ -212,6 +212,32 @@ export function createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex,b
   // Four corner planters make the reserved plots visually integrated.
   for(const s of [-1,1])for(const q of [-1,1]){box(l.x+s*(l.w/2-2),.20,l.z+q*(l.d/2-2),1.4,.4,1.4,stone,true);}
  }
+ // O grande zigurate (Etemenanki) no recinto reservado: a silhueta que domina o
+ // horizonte norte, como na capa do menu. Sete corpos em tijolo cru alternando
+ // tom, espinha central de degraus na fachada sul e santuario de tijolo azul com
+ // cornija de ouro no topo. Colisao so na base do pódio -- o recinto segue
+ // visitavel e a escadaria e leitura de silhueta, rota de escalada fica para
+ // um passe proprio com altura por tier em cityHeight.
+ {
+  const zx=24,zz=-120,base=30,plinth=2.7,step=2.35,shrink=2.4,faceZ=zz+base/2;
+  const mudA=solid(0xc9a87c,.95),mudB=solid(0xb18d5f,.95);
+  box(zx,plinth/2,zz,base+2.4,plinth,base+2.4,adobe,true,true);
+  // flight de acesso ao pódio, rente ao muro sul do recinto sem atravessa-lo
+  box(zx,plinth/2,zz+16.7,5.2,plinth,3.4,mudB,false,true);
+  let ty=plinth,tw=base-6.6;
+  for(let i=0;i<7;i++){
+   const h=i===6?2.1:step,y=ty+h/2;
+   box(zx,y,zz,tw,h,tw,i%2?mudB:mudA,false,true);
+   box(zx,y,zz+tw/2+.55,5.2,h,1.1,i%2?mudA:mudB,false,true);
+   ty+=h;tw-=shrink;
+  }
+  box(zx,ty+.95,zz,6.4,1.9,6.4,blue,false,true);
+  box(zx,ty+2.0,zz,7.0,.26,7.0,gold,false,true);
+  box(zx,ty+3.0,zz,3.4,1.7,3.4,blue,false,true);
+  box(zx-1.15,ty+4.25,zz,.42,1.2,.42,gold,false,true);
+  box(zx+1.15,ty+4.25,zz,.42,1.2,.42,gold,false,true);
+  for(const s of [-1,1])for(const q of [-1,1]){pole(zx+s*15.4,1.5,zz+q*16.2,.26,3,stone);box(zx+s*15.4,3.15,zz+q*16.2,.62,.42,.62,gold,false,true);}
+ }
  // Palm-lined main avenue, riverbanks and gardens. Original generated palm meshes
  // are reduced to near-road decoration rather than duplicating the entire skyline.
  for(let z=-144;z<76;z+=24)for(const s of [-1,1])trees.push([s*8.3,0,z+3,range(4.2,5.8)]);
@@ -262,6 +288,7 @@ export function createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex,b
   for(const l of LOTS){const c=l.kind==='future'?'#b5a887':l.kind==='gardens'?'#5f8358':l.kind==='palace'?'#40688d':'#9a5b41';rect(l.x,l.z,l.w,l.d,c);
    if(expanded){ctx.fillStyle='#202b25';ctx.font='bold 10px system-ui';ctx.textAlign='center';const words=l.name.split(' '),lines=[];let line='';for(const word of words){if((line+' '+word).length>18&&line){lines.push(line);line=word;}else line=(line+' '+word).trim();}if(line)lines.push(line);lines.forEach((t,i)=>ctx.fillText(t,px(l.x),pz(l.z)+(i-(lines.length-1)/2)*11,Math.max(31,l.w*scale-2)));}}
   ctx.fillStyle='#24466a';rect(0,80,20,6,'#24466a');
+  rect(24,-120,30,30,'#cdb488');rect(24,-120,23,23,'#dcc79b');rect(24,-120,15.6,15.6,'#ecdcb0');rect(24,-120,7.5,7.5,'#3e5a8c');
   if(expanded){ctx.fillStyle='#fff5d9';ctx.textAlign='center';ctx.font='bold 11px system-ui';ctx.fillText('E U F R A T E S',px(45),pz(108));}
   drawQuestMarkers(ctx,px,pz,expanded);ctx.save();ctx.translate(px(player.x),pz(player.z));ctx.rotate(-yaw);ctx.fillStyle='#fff9d4';ctx.strokeStyle='#152820';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
  }
