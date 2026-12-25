@@ -1,0 +1,19 @@
+{
+ "brassNormal": {
+  "size": [
+   768,
+   768
+  ],
+  "derivedFrom": [
+   "vtd/brass-orm.webp (canal G)",
+   "vtd/brass-base.webp (lumin\u00e2ncia)"
+  ],
+  "normalStdR": 17.34,
+  "normalStdG": 16.59,
+  "normalUniqueR": 153,
+  "angleMean": 7.67,
+  "angleP99": 21.01,
+  "angleMax": 33.88,
+  "bytes": 807374
+ }
+}

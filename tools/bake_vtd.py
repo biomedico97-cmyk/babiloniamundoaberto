@@ -32,5 +32,14 @@ with tempfile.TemporaryDirectory() as tmp:
   def u8(x):return (np.clip(x,0,1)*255+.5).astype(np.uint8)
   ao=np.asarray(orm.getchannel(0).resize((n,n)),dtype=np.float32)/255 if name=='stone' else np.ones((n,n))
   out={'base':u8(result['basecolor']),'normal':u8(comp.encode_normal(normal)),'orm':u8(np.stack([ao,result['roughness'],result['metallic']],axis=-1))}
-  for k,img in out.items():Image.fromarray(img).save(dest/f'{name}-{k}.webp',quality=88 if k=='base' else 94,method=4)
+  # Normais e ORM vão sem perdas: o codificador com perdas descroma os canais R/G,
+  # que são justamente os dois que carregam a inclinação, e o mapa chega achatado.
+  for k,img in out.items():Image.fromarray(img).save(dest/f'{name}-{k}.webp',lossless=k!='base',quality=88 if k=='base' else 100,method=4)
+  nn=out['normal'];nx=(nn[...,0].astype(np.float32)-127.5)/127.5;ny=(nn[...,1].astype(np.float32)-127.5)/127.5
+  nang=np.degrees(np.arctan(np.hypot(nx,ny)))
+  print(name,'normal: std R/G=%.1f/%.1f'%(nx.std()*127.5,ny.std()*127.5),'únicos R=%d'%len(np.unique(nn[...,0])),
+        'ângulo méd=%.1f°'%nang.mean(),'AO std=%.1f'%(out['orm'][...,0].std(),))
+  if nx.std()*127.5<3 or len(np.unique(nn[...,0]))<24:
+   print('AVISO',name,': normal quase plana; aumente height_normal_strength ou a amplitude de result[height].',
+         'O brass empacotado assim tinha 4 valores únicos em 768x768 e não dá relevo nenhum ao latão.')
   print(name,[(a,float(np.mean(result[a]))) for a in ('roughness','metallic')], 'layers',len(report))
