@@ -3,14 +3,14 @@ import {createLionEncounter,createQuestBeacon} from './lion-hunt.js';
 import {createSoldierBattle} from './sword-battle.js';
 import {createControls} from './controls.js?v=543';
 import {createMultiplayer} from './multiplayer.js';
-import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js?v=613';
+import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js?v=617';
 import {createCinematic} from "./cinematic.js?v=545";
 import * as THREE from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
-import {createPoolWater,poolStone,poolLightGLSL} from './pool-water.js?v=612';
+import {createPoolWater,poolStone,poolLightGLSL} from './pool-water.js?v=613';
 import {loadStaticGLB} from './vendor/static-glb.js';
 import {createBirdFlocks,skyState} from './world-life.js';
-import {loadDaniel} from './daniel.js?v=43';
+import {loadDaniel} from './daniel.js?v=45';
 import {loadNoblewoman} from './noblewoman.js';
 import {noblemanProfile} from './npc-dialogue.js';
 import {createSocialDirector,dialogueFor,purchaseOffer} from './npc-dialogue.js';
@@ -35,6 +35,10 @@ try { renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-pe
 catch(e){setMenuError('WebGL 2 indisponível neste navegador. Abra em um navegador com aceleração gráfica ativada.');throw e;}
 view.appendChild(renderer.domElement);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+// Filtros anisotrópicos mantêm a textura legível em ângulo rasante: o piso repete o
+// mapa 14x22 vezes. Em mesa o cap de 4 deixava de lado o resto do que o GPU oferece;
+// em celular o cap de 4 continua, para não acrescentar custo de filtro onde o FPS aperta.
+const texAniso=Math.min(renderer.capabilities.getMaxAnisotropy(),matchMedia('(pointer:coarse)').matches?4:8);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(64,1,.1,110);
 const multiplayer=createMultiplayer(scene);
 const sky=new THREE.Color(0x9fbed3);scene.background=sky;
@@ -72,8 +76,8 @@ function prefilterSky(t){
  const rt=pmrem.fromEquirectangular(low);low.dispose();return rt;
 }
 const roomEnv=new RoomEnvironment();
-const dayLighting=prefilterSky(env),nightLighting=prefilterSky(envNight),roomLighting=pmrem.fromScene(roomEnv,.04);roomEnv.dispose();pmrem.dispose();
-scene.environment=dayLighting.texture;scene.environmentIntensity=.56;scene.background=env;scene.backgroundIntensity=1.05;
+const dayLighting=prefilterSky(env),nightLighting=prefilterSky(envNight),roomLighting=pmrem.fromScene(roomEnv,.04);roomEnv.dispose();
+scene.environment=dayLighting.texture;scene.environmentIntensity=.28;scene.background=env;scene.backgroundIntensity=1.05;
 // Moving photographic cloud layer. Directions are world-relative but camera translation
 // is removed, so sky stays at infinity, including in the planar water reflection.
 const animatedSky=Boolean(clearDay&&clearNight&&cloudLayer);
@@ -186,16 +190,17 @@ function materialTexture(kind){
  }
 
  const map=new THREE.CanvasTexture(c),bump=new THREE.CanvasTexture(b),rough=new THREE.CanvasTexture(r);map.colorSpace=THREE.SRGBColorSpace;
- for(const t of [map,bump,rough]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);}
- const normalMap=normalFromHeight(b);normalMap.wrapS=normalMap.wrapT=THREE.RepeatWrapping;
+ for(const t of [map,bump,rough]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=texAniso;}
+ // O normal derivado ficava sem filtro anisotrópico nenhum, nitidez diferente do albedo.
+ const normalMap=normalFromHeight(b);normalMap.wrapS=normalMap.wrapT=THREE.RepeatWrapping;normalMap.anisotropy=texAniso;
  const set={kind,map,bumpMap:bump,normalMap,roughnessMap:rough,clones:[]};textureSources.push(set);return set;
 }
 // Caldera material maps are baked offline: no runtime shader baking or external API.
 async function calderaTexture(kind,folder='caldera'){
- const loaded=await Promise.all(['base','normal','orm'].map(async name=>{try{return await new THREE.TextureLoader().loadAsync('./assets/'+folder+'/'+kind+'-'+name+'.webp');}catch(e){return null;}}));
+ const loaded=await Promise.all(['base','normal','orm'].map(async name=>{try{return await new THREE.TextureLoader().loadAsync('./assets/'+folder+'/'+kind+'-'+name+'.webp'+(folder==='royal-pbr'?'?v=2':''));}catch(e){return null;}}));
  if(loaded.some(t=>!t)){loaded.forEach(t=>t?.dispose());console.warn('Material Caldera indisponível:',kind);return null;}
  const [map,normalMap,orm]=loaded;map.colorSpace=THREE.SRGBColorSpace;
- for(const t of loaded){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);}
+ for(const t of loaded){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=texAniso;}
  return {kind,map,normalMap,roughnessMap:orm,orm,clones:[]};
 }
 const [pbrStone,pbrCedar,pbrBrass,pbrHammer,pbrCeramic]=await Promise.all(['stone','cedar','brass','hammer','ceramic'].map(async kind=>{if(kind==='stone'||kind==='brass'){const vtd=await calderaTexture(kind,'vtd');if(vtd)return vtd;}return calderaTexture(kind);}));
@@ -203,6 +208,14 @@ const stoneTex=pbrStone||materialTexture('stone'),blueTex=materialTexture('glaze
 const cedarTex=pbrCedar||woodTex,brassTex=pbrBrass||metalTex,ceramicTex=pbrCeramic||blueTex;
 const [newGold,newBronze,newMarble]=await Promise.all(['royal-gold','royal-bronze','royal-marble'].map(kind=>calderaTexture(kind,'royal-pbr')));
 const palaceGoldTex=newGold||brassTex,palaceBronzeTex=newBronze||metalTex,palaceMarbleTex=newMarble||marbleTex;
+// O latão vinha sem relevo nenhum: vtd/brass-normal.webp tinha 4 valores únicos em 768²
+// dentro de 1 KB, e o caldera/brass-normal, que é o fallback, idem. Latão veste os metais da
+// cidade, as fontes dos jardins e os frisos do salão, então era o metal mais visto e o pior
+// servido. tools/bake_brass_detail.py deriva um normal do próprio base+orm do conjunto; se o
+// arquivo faltar, o mapa achatado continua no lugar e o resto do material não é tocado.
+if(pbrBrass){const brassNormal=await new THREE.TextureLoader().loadAsync('./assets/brass-pbr/brass-normal.webp')
+ .catch(error=>{console.warn('Normal do latão indisponível:',error);return null;});
+ if(brassNormal){brassNormal.wrapS=brassNormal.wrapT=THREE.RepeatWrapping;brassNormal.anisotropy=texAniso;pbrBrass.normalMap.dispose();pbrBrass.normalMap=brassNormal;}}
 const materialCache=new Map();
 function mapped(tex,rx,ry,roughness,metalness=0){
  const key=[tex.kind,rx,ry,roughness,metalness].join('|');if(materialCache.has(key))return materialCache.get(key);
@@ -287,7 +300,7 @@ for(let z=-15.2;z>-20.2;z-=.85){const h=.18+(-15.2-z)*.19;box(0,h/2,z,11.4,h,.89
 for(const s of [-1,1]){box(s*5.8,.5,-17.3,.45,1,5.5,blue,true);box(s*5.8,1.06,-17.3,.62,.13,5.5,gold);}
 // User-generated Tripo guardians. One shared texture set, geometry and instanced draw.
 let guardiansLoaded=false, guardianStatues=null, splatPilot=null, lionHunt=null, questBeacon=null, soldierBattle=null;
-const guardianPromise=loadStaticGLB('./assets/babylon_winged_lion.glb',Math.min(4,renderer.capabilities.getMaxAnisotropy())).then(({geometry,material})=>{
+const guardianPromise=loadStaticGLB('./assets/babylon_winged_lion.glb',texAniso).then(({geometry,material})=>{
  const statues=new THREE.InstancedMesh(geometry,material,2), dummy=new THREE.Object3D();
  const bounds=geometry.boundingBox, scale=3.25/(bounds.max.y-bounds.min.y);
  for(const [i,side] of [-1,1].entries()){
@@ -301,14 +314,14 @@ const guardianPromise=loadStaticGLB('./assets/babylon_winged_lion.glb',Math.min(
  }
  statues.name='Guardiões alados do palácio';guardianStatues=statues;
  statues.castShadow=statues.receiveShadow=true;
- statues.instanceMatrix.needsUpdate=true;statues.computeBoundingSphere();scene.add(statues);
+ statues.instanceMatrix.needsUpdate=true;statues.computeBoundingSphere();scene.add(statues);applyDithering(statues);
  renderer.shadowMap.needsUpdate=true;guardiansLoaded=true;
 }).catch(error=>{console.warn('Guardiões: modelo não carregado',error);});
 // Royal bas-reliefs: generated source atlas is mapped on recessed architectural panels.
 function reliefMaterial(idx){
  if(!reliefAtlas)return goldBright;
  const c=texCanvas(512,512,(g,w,h)=>quadrant(reliefAtlas,idx,g,w,h)),b=document.createElement('canvas');b.width=b.height=512;const bg=b.getContext('2d'),a=c.getContext('2d').getImageData(0,0,512,512);for(let i=0;i<a.data.length;i+=4){let r=a.data[i],g=a.data[i+1],bl=a.data[i+2];const v=idx===3?(.3*r+.6*g+.1*bl):Math.min(255,Math.max(0,90+(r-bl)*.8));a.data[i]=a.data[i+1]=a.data[i+2]=v;}bg.putImageData(a,0,0);
- const t=new THREE.CanvasTexture(c),norm=normalFromHeight(b);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;norm.anisotropy=4;
+ const t=new THREE.CanvasTexture(c),norm=normalFromHeight(b);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=texAniso;norm.anisotropy=texAniso;
  const isGoldRelief=idx===1||idx===2;
  return new THREE.MeshStandardMaterial({map:t,normalMap:norm,normalScale:new THREE.Vector2(1.15,1.15),roughness:isGoldRelief?.25:.55,metalness:isGoldRelief?.8:.25});
 }
@@ -369,7 +382,11 @@ const lamps=[];for(const side of [-1,1])for(const z of [-15,0,15]){
  lamps.push(createTorch(scene,x,2.78,z,{width:.58,height:.90,power:25,range:7,seed:lamps.length*2.71}));
 }
  // Depth-aware volumetric ray integration and cinematic color grading.
-const target=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,depthBuffer:true});target.depthTexture=new THREE.DepthTexture(2,2,THREE.UnsignedIntType);
+ // Half-float render targets need EXT_color_buffer_float (or EXT_color_buffer_half_float).
+ // Without it the framebuffer is incomplete and the whole cinematic path draws black,
+ // which is why ?cinematic=1 showed only the HUD on some GPUs. Degrade to 8-bit.
+const floatOK=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
+const target=new THREE.WebGLRenderTarget(2,2,{type:floatOK?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:true});target.depthTexture=new THREE.DepthTexture(2,2,THREE.UnsignedIntType);
 const post=new THREE.Scene(),screenCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const volume=new THREE.ShaderMaterial({toneMapped:false,depthTest:false,depthWrite:false,uniforms:{colorMap:{value:target.texture},depthMap:{value:target.depthTexture},invProjection:{value:new THREE.Matrix4()},cameraWorld:{value:new THREE.Matrix4()},night:{value:0},underwater:{value:0},poolEnabled:{value:0},hallSunStrength:{value:0},poolLightDir:poolLighting.direction,poolLightColor:poolLighting.color,poolLightPower:poolLighting.power,density:{value:1},time:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`varying vec2 vUv;uniform sampler2D colorMap,depthMap;uniform mat4 invProjection,cameraWorld;uniform float night,density,time,underwater,poolEnabled,poolLightPower,hallSunStrength;uniform vec3 poolLightDir,poolLightColor;
 ${poolLightGLSL}
@@ -420,11 +437,11 @@ const mobileSafe=matchMedia('(pointer:coarse)').matches;
 const compatibilitySafe=!renderer.extensions.has('EXT_color_buffer_float')||new URLSearchParams(location.search).get('safe')==='1'||new URLSearchParams(location.search).get('cinematic')!=='1';
 let directFallback=mobileSafe||compatibilitySafe;
 let sessionStarted=false,lastSaveAt=0;
-let frame=0,quality=mobileSafe?'low':getSettings().quality, active=false,yaw=0,pitch=0,keys=new Set(),last=performance.now(),fps=60,metricAt=0,steps=0,footAt=0;
+let frame=0,quality=mobileSafe?'low':getSettings().quality, active=false,yaw=0,pitch=0,keys=new Set(),last=performance.now(),fps=60,metricAt=0,steps=0,footAt=0,aaaProbe=false;
 const player=new THREE.Vector3(0,0,-12.1);let groundY=0,jumpY=0,jumpClock=-1,jumpStrength=1,jumpHeld=false,jumpQueued=false,thirdPerson=getSettings().thirdPerson,daniel=null;
 const danielPromise=loadDaniel('./assets/daniel.glb').then(actor=>{daniel=actor;scene.add(actor.root);actor.root.position.copy(player);renderer.shadowMap.needsUpdate=true;}).catch(e=>{console.warn('Daniel não carregou',e);thirdPerson=false;$('camera-mode').textContent='Câmera: 1ª';$('camera-mode').disabled=true;});
 const jumpCurve=await fetch('./assets/jump-curve.json').then(r=>r.json()).catch(()=>({duration:1,heights:[0,.6,1,.6,0]}));
-let garden=null,market=null,palaceGroup=null,royalHall=null,city=null,zone='palace',portalCooldown=0;
+let garden=null,market=null,palaceGroup=null,royalHall=null,city=null,zone='palace',portalCooldown=0,hallLighting=null;
 const arcane={};let arcaneEnabled=false;
 let noblewoman=null,nobleLoading=null,nobleman=null,noblemanLoading=null,cityLife=null;
 const social=createSocialDirector();let callNpc=null,callUntil=0,invitation=false;
@@ -513,8 +530,14 @@ function updateWorldTime(dt,now){
   hemi.intensity=THREE.MathUtils.lerp(.72,.38,state.night)-.10*state.sunset;
   fill.intensity=THREE.MathUtils.lerp(.18,.25,state.night);
   scene.fog.color.copy(dayFog).lerp(duskFog,state.sunset).lerp(nightFog,state.night);
-  scene.environment=zone==='palace'?roomLighting.texture:(state.night>.82?nightLighting.texture:dayLighting.texture);
-  scene.environmentIntensity=state.night>.82?THREE.MathUtils.lerp(.12,.35,(state.night-.82)/.18):THREE.MathUtils.lerp(.56,.10,state.night)-.10*state.sunset;
+  scene.environment=zone==='palace'?(hallLighting||roomLighting).texture:(state.night>.82?nightLighting.texture:dayLighting.texture);
+  // A sonda reconstruída agora aponta o céu para cima (antes caía no nadir) e traz um disco
+  // solar: pico real 41,7 no sky-day.webp contra o teto antigo de 4,0. A intensidade externa é
+  // recalibrada com isso -- a difusa de quem olha para o alto fica ~2x e o reflexo espelhado do
+  // sol passa de 2,2 para 11,5. O salão usa a própria captura (ou RoomEnvironment como
+  // recuperação), que não passa pela reconstrução, e mantém os valores antigos de acerto.
+  const indoor=zone==='palace';
+  scene.environmentIntensity=indoor?(state.night>.82?THREE.MathUtils.lerp(.12,.35,(state.night-.82)/.18):THREE.MathUtils.lerp(.56,.10,state.night)-.10*state.sunset):(state.night>.82?THREE.MathUtils.lerp(.07,.21,(state.night-.82)/.18):THREE.MathUtils.lerp(.28,.05,state.night)-.05*state.sunset);
   if(skyMaterial){
    skyMaterial.uniforms.sunDirection.value.copy(sunDir);
    skyMaterial.uniforms.sunset.value=state.sunset;
@@ -768,7 +791,7 @@ function animate(now){requestAnimationFrame(animate);let elapsed=Math.max(.001,(
  volume.uniforms.poolEnabled.value=zone==='palace'?1:0;volume.uniforms.hallSunStrength.value=zone==='palace'?daylight.dayLight/3:0;
  water.userData.update?.(dt,lifeTime,daylight.night,quality);
  cinematic.update(dt);camera.updateMatrixWorld();if(zone==='city'){city.update(lifeTime,daylight.night,player,quality);cityLife?.update(dt,lifeTime,daylight.night,player,quality,social.active||callNpc);if(lionHunt){const cm=currentMission();lionHunt.setMode(cm?.id==='lion-hunt'?(cm.step>=4?'captured':'prowling'):'hidden');lionHunt.update(lifeTime,player);}if(questBeacon){const qt=questTarget();questBeacon.update(lifeTime,qt,qt?city.height(qt.x,qt.z):0);}soldierBattle?.update(dt,lifeTime,player,jumpY);if(frame%9===0&&quality!=='low'&&cityLife?.visibleCount)renderer.shadowMap.needsUpdate=true;if(Math.hypot(sun.target.position.x-player.x,sun.target.position.z-player.z)>7){sun.target.position.set(Math.round(player.x/7)*7,0,Math.round(player.z/7)*7);sun.position.copy(lightDir).multiplyScalar(40).add(sun.target.position);renderer.shadowMap.needsUpdate=true;}if(frame%10===0){city.drawMap($('minimap'),player,yaw);if(!$('city-map-dialog').hidden)city.drawMap($('city-map-canvas'),player,yaw,true);}}if(zone!=='city')soldierBattle?.hideHud();if(zone==='palace'&&royalHall){royalHall.update(lifeTime,daylight.night,torchAmount,player);for(const npc of [noblewoman,nobleman].filter(Boolean)){npc.update(dt,player,quality,social.active===npc||callNpc===npc);if(frame%5===0&&quality!=='low')renderer.shadowMap.needsUpdate=true;}}if(zone==='gardens')garden.update(lifeTime,skyState(phase).night,torchAmount);if(zone==='market'){market.update(dt,lifeTime,daylight.night,torchAmount,player,quality,social.active||callNpc);if(frame%12===0)renderer.shadowMap.needsUpdate=true;}arcane[zone]?.update(dt,lifeTime,player);updateSocial();updateAmbience();volume.uniforms.time.value=now*.001;volume.uniforms.invProjection.value.copy(camera.projectionMatrixInverse);volume.uniforms.cameraWorld.value.copy(camera.matrixWorld);
- function drawFrame(){if(directFallback||(quality==='low'&&zone!=='palace'&&!underwater)){aaa.reset();renderer.render(scene,camera);}else{renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);aaa.render(quality,zone);}}
+ function drawFrame(){if(directFallback||(quality==='low'&&zone!=='palace'&&!underwater)){aaa.reset();renderer.render(scene,camera);}else{renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);aaa.render(quality,zone);if(!aaaProbe){aaaProbe=true;const gl=renderer.getContext(),err=gl.getError();if(err===gl.INVALID_FRAMEBUFFER_OPERATION){directFallback=true;aaa.reset();console.warn('Caminho cinematográfico indisponível nesta GPU (framebuffer incompleto); usando renderização direta.');renderer.render(scene,camera);}}}}
  try{drawFrame();splatPilot?.afterRender();}catch(error){splatPilot?.fallback();directFallback=true;console.warn('Renderização direta de recuperação',error);renderer.setRenderTarget(null);drawFrame();}renderer.shadowMap.autoUpdate=false;
  const npc=active?socialNearest():null,l=active?near():null;questHUD(zone,player,active&&!cinematic.active);const questReady=questNear(zone,player),qt=questTarget();$('hint').hidden=(!npc&&!l&&!questReady)||!$('journal').hidden;
  if(questReady&&qt)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Toque em Concluir objetivo · ':'E · ')+qt.label;
@@ -783,7 +806,7 @@ const buckets=new Map();for(const o of [...scene.children]){if(!o.isMesh||o===wa
 for(const batch of buckets.values()){if(batch.length<4)continue;const a=batch[0],inst=new THREE.InstancedMesh(a.geometry,a.material,batch.length);inst.castShadow=a.castShadow;inst.receiveShadow=a.receiveShadow;batch.forEach((o,i)=>{o.updateMatrix();inst.setMatrixAt(i,o.matrix);scene.remove(o);});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();scene.add(inst);}
 await Promise.all([guardianPromise,danielPromise]);
 const luxLoader=new THREE.TextureLoader();
-const luxTextures=await Promise.all(['royal-rug','royal-mural','royal-mosaic','royal-gold'].map(async name=>{try{const tex=await luxLoader.loadAsync('./assets/'+name+'.webp');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;}catch{return null;}}));
+const luxTextures=await Promise.all(['royal-rug','royal-mural','royal-mosaic','royal-gold'].map(async name=>{try{const tex=await luxLoader.loadAsync('./assets/'+name+'.webp');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=texAniso;return tex;}catch{return null;}}));
 royalHall=createRoyalHall({mapped,stoneTex,blueTex,marbleTex:palaceMarbleTex,brassTex:palaceGoldTex,bronzeTex:newBronze,woodTex:cedarTex,ceramicTex,reliefs:[reliefLion,reliefWing],luxTextures});scene.add(royalHall.group);colliders.push(...royalHall.colliders);locations.push(...royalHall.locations);
 const keep=new Set([sun,sun.target,hemi,fill,splash,bubbles,daniel?.root,...birds.meshes]);
 palaceGroup=new THREE.Group();palaceGroup.name='Palácio Real';
@@ -837,6 +860,37 @@ function applyEngineSettings(s){
  thirdPerson=!!daniel&&s.thirdPerson;$('camera-mode').textContent=thirdPerson?'Câmera: 3ª':'Câmera: 1ª';
  if(active||audio){if(s.sound!==soundOn)setSound(s.sound).then(updateAmbience);}else $('sound').textContent=s.sound?'Som: ligado':'Som: desligado';
 }
+// Reflexo do próprio salão. RoomEnvironment é uma caixa de estúdio neutra: o ouro, o bronze e
+// o mármore do palácio refletiam um quarto genérico em vez da sala onde estão, que é exatamente
+// onde a textura metálica é lida. A geometria do salão é estática, uma captura resolve.
+// 128 px por face: ~1,7 MB de cubo e ~3 MB de PMREM. Custo de carregamento, não de quadro.
+// Qualquer falha devolve o salão à caixa de estúdio de antes, com as intensidades de antes.
+function probePalace(){
+ try{
+  const cube=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType}),cam=new THREE.CubeCamera(.15,70,cube);
+  cam.position.set(0,4.4,-30);scene.add(cam);
+  // Só a sala entra: as outras zonas e o Daniel ficariam presos no cubo. As luzes continuam
+  // todas ligadas e o céu continua de fundo, para que a sonda mostre o salão como ele renderiza,
+  // com as lanternas acesas e as tochas emissivas -- uma sonda mais escura que a sala enganaria.
+  const hidden=[garden?.group,market?.group,city?.group,daniel?.root].filter(o=>o&&o.visible);
+  for(const o of hidden)o.visible=false;
+  cam.update(renderer,scene);
+  for(const o of hidden)o.visible=true;
+  hallLighting=pmrem.fromCubemap(cube.texture);
+  scene.remove(cam);cube.dispose();pmrem.dispose();
+ }catch(error){console.warn('Sonda do salão indisponível:',error);hallLighting=null;try{pmrem.dispose();}catch{}}
+}
+// Banding fica visível nas superfícies lisas depois da curva de tone mapping; o dithering do
+// three resolve com um hash barato no fragment shader. Varredura única sobre o mundo já montado:
+// os materiais vindos de mapped() são os mesmos objetos em cache, então o palácio, a cidade, o
+// mercado e os jardins ficam cobertos de uma vez. Modelos GLB que chegam depois do carregamento
+// assíncrono mantêm o padrão do three.
+function applyDithering(root){root.traverse(o=>{for(const m of [].concat(o.material||[]))if(m&&m.isMeshStandardMaterial)m.dithering=true;});return root;}
+// Ordem importa: varrer dithering antes da sonda faz cada material compilar já com a define
+// ligada. Se a sonda vier primeiro, ela força a primeira compilação sem dithering e o three tem
+// de reconstruir o programa de tudo depois.
+applyDithering(scene);
+probePalace();
 resize();configureMenu({newGame,continue:restoreGame,resume:enterGame,saveExit:saveProgress,settings:applyEngineSettings});
 addEventListener('pagehide',()=>{if(active)saveProgress();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)saveProgress();});

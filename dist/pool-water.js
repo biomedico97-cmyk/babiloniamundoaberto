@@ -3,6 +3,10 @@ import {POOL} from './pool-motion.js';
 
 // Shared pattern: trace a refracted light ray back to its entry point on the
 // moving water surface. Used by the volumetric shafts and tiled basin.
+// Marcador de versão no console: serve para saber, sem adivinhar, se o navegador carregou este
+// arquivo ou uma cópia em cache. Se esta linha NAO aparecer no console, o que esta rodando e
+// velho, e o shader quebrado (min de tres argumentos em GLSL) volta a derrubar a cena.
+console.log('pool-water v613: shader do volume corrigido (min encadeado)');
 export const poolLightGLSL=`
 const vec3 poolMin=vec3(-3.30,-2.32,-8.50);
 const vec3 poolMax=vec3(3.30,.18,10.50);
@@ -30,7 +34,12 @@ vec2 poolInterval(vec3 origin,vec3 dir,float maxDist){
  vec3 safeDir=mix(vec3(-1.),vec3(1.),step(vec3(0.),dir))*max(abs(dir),vec3(.000001));
  vec3 a=(poolMin-origin)/safeDir,b=(poolMax-origin)/safeDir;
  vec3 lo=min(a,b),hi=max(a,b);
- return vec2(max(0.,max(lo.x,max(lo.y,lo.z))),min(maxDist,min(hi.x,hi.y,hi.z)));
+ // GLSL nao tem min/max de tres argumentos -- so de dois. min(hi.x,hi.y,hi.z) nao compila e
+ // derrubava o programa inteiro do material de volume (console: "min : no matching overloaded
+ // function found" seguido de "useProgram: program not valid"), o que deixava a cena toda preta
+ // com o HUD e o FPS ainda rodando. Encadear e a forma valida e devolve o mesmo numero.
+ float hiMin=min(hi.x,min(hi.y,hi.z));
+ return vec2(max(0.,max(lo.x,max(lo.y,lo.z))),min(maxDist,hiMin));
 }
 `;
 

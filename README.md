@@ -23,6 +23,7 @@ WASD / setas movem, mouse ou arraste para olhar, E abre informações nas áreas
 
 ## Validação
 Sintaxe JS validada com node --check. O navegador remoto utilizado não oferece WebGL 2; verificou-se a mensagem de indisponibilidade, mas não foi possível renderizar a cena nem medir FPS. Os 30–60 FPS são meta e não resultado verificado. Testar em GPU real antes de expandir o projeto.
+`node tools/test-hdr-textures.mjs` confere a sonda HDR (orientação, alcance, direção do pico, filtros) e as medidas gravadas em `dist/assets/royal-pbr/measure.json`; é teste de matemática e de arquivo, não de imagem. Ver `RENDER-5.1.md`.
 
 ## Licença
 Three.js é incluído com seu arquivo de licença MIT em dist/vendor. O código e a cena deste protótipo foram criados para o projeto do usuário.
@@ -252,3 +253,64 @@ Portal now available from every zone, moves Daniel to an explicitly selected vie
 ### Daniel — motion calibration (v43)
 
 The Blender procedural animation skill's locomotion guidance was used as an audit reference; the existing Mixamo-compatible Daniel GLB is retained byte-for-byte. Blender 4.3.2 imported the original 50-bone, 8,517-vertex rig and all five actions. Runtime rates use the distance actually traversed per frame, calibrated by the median of the left and right ankle rearward velocities during low-foot support on the normalized 1.8 m character. Walk/run/wade transitions preserve normalized phase. No skeleton or hand poses were edited. For nominal run speed 4.2 m/s the median support-speed mismatch changes from 1.237 to 0.001 m/s; this is an aggregate calibration metric, not a claim of no foot sliding at every frame. Jump clip and jump curve both last 1 second; unchanged. Run `node tools/audit-daniel-gait.mjs`, `node tools/test-locomotion.mjs` and `node tools/test-jump-hand.mjs` for CPU-only checks. WebGL visual acceptance still requires a GPU-capable browser.
+
+### V44 — texturas do palácio sob HDR
+A sonda reconstruída de `aaa-render.js` estava de cabeça para baixo: `DataTexture` usa `flipY=false` e o three lê `v = asin(dir.y)/pi+.5`, então o zênite caía no nadir e a irradiância vinha 3,4× mais do chão do que do céu. Corrigido, e o teto de radiação de 4,0 virou 41,7 no `sky-day.webp` com disco solar e glare na direção em que o Sol foi assado no panorama — o joelho do bloom e o ombro do ACES passaram a ter o que comprimir. `scene.environmentIntensity` externa recalibrada de 0,56 para 0,28; o salão, que usa `RoomEnvironment`, ficou como estava.
+`tools/bake_royal_materials.py` derivava altura entre texels vizinhos sem dividir pelo tamanho do texel: o normal do mármore tinha 2 valores únicos e o do latão 4, ou seja, nenhum relevo em 8 bits. Agora a derivada é por unidade de UV, com ângulos medidos por material (6,7° a 9,4° de média), oitava fina no relevo e cavidade real no canal R do ORM, que antes era branco e não deixava `aoMapIntensity` fazer nada. Base e ORM desceram para 1024 e o normal ficou em 2048: ~100 MB de VRAM nos três acabamentos contra ~200 MB, com detalhe onde antes não havia.
+Anisotropia 8 em mesa (4 em toque) no lugar do cap fixo de 4, inclusive no normal procedural, que não tinha nenhuma; dithering ligado nos materiais padrão para acabar com o banding após a curva de tone mapping. Reempacotar os normais com perdas foi medido e recusado: erro angular de 1,6° médio contra 9° de variação total.
+Validação: `node tools/test-hdr-textures.mjs` e as 13 suítes anteriores passam; nada foi visto em GPU. Latão e `caldera/brass-normal` continuam planos porque dependem do VibeTextureDesigner ausente; ver `RENDER-5.1.md` para a lista completa de pendências.
+
+### V45 — latão, curva de relevo e reflexo do salão
+`tools/bake_brass_detail.py` resolve o metal que estava sem relevo nenhum: o normal do latão tinha 4 valores únicos em 768², e latão veste os metais da cidade, as fontes dos jardins e as bancas do mercado. Como as ferramentas que o geraram estão ausentes, a altura vem do que o próprio conjunto declara -- canal G do ORM e luminância do base, com martelado procedural por cima. Mediadas: 4 → 153 valores únicos, ângulo médio 7,67°, máximo 33,9°, 0,81 MB. Gerar em 1024 foi descartado por medida (o reamostragem sozinha dava 14,9° de inclinação contra 1,6° da oitava procedural mais larga) e o campo derivado leva um blur de um texel porque o ORM de origem tem perdas.
+`normalFromHeight` tinha força presa ao tamanho do canvas; agora é por unidade de UV, com o mesmo valor exato nos 512 em uso, verificado por teste (3,57° em 512 e 1024). A afirmação da etapa anterior de que essa curva superestimava o relevo estava errada e foi corrigida: mede 3,8° a 7,8° contra 6,7° a 9,4° dos mapas regravados, com 79% a 90% de sobrevida no primeiro mipmap.
+O salão do palácio ganha sonda própria: um `CubeCamera` de 128 px captura a sala uma vez no carregamento e o `PMREMGenerator` prefiltra para `scene.environment`, no lugar da caixa de estúdio neutra do `RoomEnvironment` -- ouro e mármore refletiam um quarto genérico. Qualquer falha devolve o comportamento anterior, inclusive as intensidades.
+Validação: `node tools/test-hdr-textures.mjs` ampliado e as 13 suítes passam. O caminho da sonda nunca executou aqui, porque a prévia não tem WebGL 2; ver `RENDER-5.2.md`.
+
+### V46 — combate do Daniel
+
+A espada era presa por um transform escrito à mão e o golpe girava duas junções. Agora a pega vem do esqueleto: o
+frame do punho (`axis`, `palm`, `curl`, `center`, `reach`) é medido nos seis nós filhos de `RightHand`, o cabo de
+0,109 m fica dentro da palma (eixo a 0,000 m do punho, contatos a 0,022/0,038/0,044 m) e os dedos fecham por curva,
+com o polegar apertando num eixo próprio. O golpe passou a tabela de checkpoints interpolada por Hermite monotônica,
+com os valores de contato e acompanhamento ajustados por busca numérica sob limites articulares contra um alvo de
+ponta — escritos à mão, os sinais axiais saíram invertidos e a ponta andava 1,99 m para trás a 74 m/s.
+
+Ficou: 43,6 / 44,7 / 24,0 m/s de pico, contato em 168 ms, primeiro frame a 0,07 m/s, última a 0,17–0,24 do pico,
+cortes descendo cruzado e estocada projetando 0,22 m sem arrastar o corpo. O bug que dominou a sessão é do three:
+o mixer não reescreve um osso cujo valor amostrado não mudou, e rotação procedural absoluta em cima disso acumula
+— a guarda dobrava o joelho a 133° e subia o tornozelo 497 mm em 1 s. A correção é snapshot/restore ao redor de
+`mixer.update()`, não escrita absoluta.
+
+Validação: `node tools/test-daniel-combat.mjs` e as 14 suítes de `tools/test-*.mjs` passam. Nada aqui foi visto em
+GPU — o sandbox não tem libGL/EGL/Xvfb; `tools/render-daniel-combat.py` rasteriza a malha poseada no CPU e os PNGs
+de `tools/preview-daniel-combat-*.png` são leitura de pose, não aprovação visual. Ver `ANIMACAO-1.0.md`.
+
+### V47 — o Daniel segura a espada de verdade
+
+A empunhadura da V46 estava montada errada e isso aparecia na tela como mão aberta com a espada
+espetada nos dedos. O eixo do cabo era quase paralelo aos dedos — a lâmina saía a **40,5°** deles,
+que é a mão de quem aponta, não de quem empunha. Medido antes: só o indicador encostava no cabo
+(0,0 mm) enquanto médio, anelar e mindinho ficavam a 22 / 38 / 44 mm do eixo, em todos os frames.
+
+O cabo passou a **atravessar a palma**: o eixo é a linha dos nós (`Index1 − Pinky1`), e a posição do
+cabo dentro da mão foi achada por varredura numérica, não estimada. Agora a lâmina sai a **72,4°**
+dos dedos e a ~70° do antebraço, e as falanges que abraçam o cabo ficam a 6,4 / 4,8 / 9,0 / 13,2 mm
+dele, cada dedo num trecho diferente do cabo, do indicador em +37 mm ao mindinho em −46 mm. Estável
+nos três golpes (pior falange: 20 mm).
+
+O **polegar não toca o cabo**, e é limite do modelo: o nó dele está a 60 mm da linha dos nós e o
+polegar inteiro mede 55 mm; com o cabo na posição correta, mesmo esticado na direção exata, a ponta
+para a 31,8 mm dele, e nenhuma rotação da base resolve — verificado por varredura completa.
+Aproximar o cabo até o polegar faria a pior falange dos quatro dedos saltar de 19 para 73 mm.
+Consertar isso exige um rig com polegar mais longo, não mais código.
+
+De quebra, três erros de medição que escondiam o defeito: o teste aplicava a rotação do pulso duas
+vezes ao calcular o eixo da lâmina (`premultiply` sobre uma matriz já mundial), e as duas
+ferramentas de exportação chamavam `getVertexPosition()` sem aplicar a matriz mundo da malha, então
+o personagem era desenhado na escala do GLB e o recorte do punho não achava vértice nenhum. Com
+isso corrigido, `tools/preview-daniel-empunhadura.png` mostra o close do punho com os dedos cruzando
+a madeira do cabo.
+
+Validação: `node tools/test-daniel-combat.mjs` reescrito para codificar a anatomia da empunhadura
+(lâmina perpendicular aos dedos, falanges a menos de 25 mm do eixo, dedos espalhados ao longo do
+cabo, punho que não abre durante o golpe) — e as 14 suítes passam. Nada visto em GPU.

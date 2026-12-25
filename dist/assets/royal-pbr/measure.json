@@ -1,0 +1,80 @@
+{
+ "royal-gold": {
+  "size": [
+   2048,
+   2048
+  ],
+  "ormSize": [
+   1024,
+   1024
+  ],
+  "normalStdR": 15.2,
+  "normalStdG": 22.46,
+  "normalUniqueR": 114,
+  "angleMean": 8.75,
+  "angleP99": 22.2,
+  "angleMax": 32.65,
+  "aoMean": 233.6,
+  "aoStd": 31.63,
+  "roughStd": 16.39,
+  "metalMean": 229.5,
+  "baseStd": 6.5,
+  "bytes": {
+   "base": 38246,
+   "normal": 2729200,
+   "orm": 837986
+  }
+ },
+ "royal-bronze": {
+  "size": [
+   2048,
+   2048
+  ],
+  "ormSize": [
+   1024,
+   1024
+  ],
+  "normalStdR": 20.87,
+  "normalStdG": 20.76,
+  "normalUniqueR": 181,
+  "angleMean": 9.45,
+  "angleP99": 25.57,
+  "angleMax": 36.24,
+  "aoMean": 237.7,
+  "aoStd": 31.47,
+  "roughStd": 18.69,
+  "metalMean": 227.7,
+  "baseStd": 4.98,
+  "bytes": {
+   "base": 19380,
+   "normal": 2705576,
+   "orm": 689850
+  }
+ },
+ "royal-marble": {
+  "size": [
+   2048,
+   2048
+  ],
+  "ormSize": [
+   1024,
+   1024
+  ],
+  "normalStdR": 15.93,
+  "normalStdG": 17.46,
+  "normalUniqueR": 194,
+  "angleMean": 6.65,
+  "angleP99": 25.76,
+  "angleMax": 37.66,
+  "aoMean": 245.7,
+  "aoStd": 18.31,
+  "roughStd": 16.3,
+  "metalMean": 0.0,
+  "baseStd": 5.93,
+  "bytes": {
+   "base": 21358,
+   "normal": 2486606,
+   "orm": 471550
+  }
+ }
+}
