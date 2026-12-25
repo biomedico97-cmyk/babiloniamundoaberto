@@ -38,26 +38,50 @@ export function createBronzeSword({grip=.16,blade=.68}={}){
  return sword;
 }
 // Socket da empunhadura derivado da anatomia do próprio modelo, não chutado.
-// O cabo de uma espada não corre ao longo dos dedos nem perpendicular ao antebraço: ele
-// apoia na linha da vida da palma, do calcanhar da mão (lado do mindinho, junto ao pulso)
-// até a junta do indicador. Medido no espaço LOCAL do osso da mão, o resultado independe
-// da pose -- os nós são filhos diretos do pulso e não se movem em relação a ele em nenhum
-// frame de nenhum clipe, então a espada segue a mão sem deriva ao longo do golpe.
+//
+// COMO SE SEGURA UMA ESPADA. O cabo não continua os dedos nem sai pelo pulso: ele ATRAVESSA a
+// palma, encostado na prega que vai do calcanhar da mão (lado do mindinho) até a base do
+// indicador, e os quatro dedos fecham por cima dele. A lâmina sai pelo lado do indicador; o
+// pomo fica do lado do mindinho, abaixo do punho. É por isso que uma mão fechada em volta de
+// um cabo parece um punho, e não uma mão apontando.
+//
+// A versão anterior montava o eixo da lâmina de 40,5° em cima da direção dos dedos -- a espada
+// saía quase pela ponta dos dedos. Medido no modelo: só o indicador encostava no cabo (0,000 m)
+// enquanto médio, anelar e mindinho ficavam a 2,2 / 3,8 / 4,4 cm do eixo, em todos os frames,
+// parado e golpeando. Eixo certo: a linha dos nós (Index1 − Pinky1), que atravessa a palma.
+//
+// Tudo em coordenadas LOCAIS do osso da mão. Os nós são filhos diretos do pulso e não se movem
+// em relação a ele em nenhum frame de nenhum clipe, então a empunhadura não deriva durante o golpe.
 export function gripFrame(hand){
  const kid=n=>hand.children.find(c=>c.name.endsWith(n));
- const idx=kid('Index1'),pink=kid('Pinky1'),mid=kid('Middle1');
+ const idx=kid('Index1'),pink=kid('Pinky1'),mid=kid('Middle1'),ring=kid('Ring1');
  if(!idx||!pink||!mid)return null;
- const heel=pink.position.clone().multiplyScalar(.5);
- const axis=idx.position.clone().sub(heel);if(axis.lengthSq()<1e-8)return null;axis.normalize();
- const finger=mid.position.clone().normalize(),knuckle=idx.position.clone().sub(pink.position).normalize();
- // Os dedos enrolam para o lado da palma: o normal do plano (linha dos nós × dedos) aponta lá.
- const palm=knuckle.clone().cross(finger).normalize();
+ // Linha dos nós: atravessa a palma do mindinho ao indicador. É o eixo do cabo.
+ const axis=idx.position.clone().sub(pink.position);if(axis.lengthSq()<1e-8)return null;
+ const width=axis.length();axis.normalize();
+ // Direção dos dedos: do pulso para o nó do médio. O cabo cruza isso, não acompanha.
+ const finger=mid.position.clone().normalize();
+ // Normal da palma: (dedos × linha dos nós). O sinal é medido, não suposto -- no modelo o +Z do
+ // pulso aponta para as costas da mão, então a conta tem de terminar apontando para a palma.
+ const palm=new THREE.Vector3().crossVectors(finger,axis).normalize();
+ // Posição do cabo dentro da palma, procurada por varredura e não estimada: para cada
+ // deslocamento ao longo dos dedos e da normal da palma, mediu-se a distância das falanges
+ // (nós 2 e 3 dos quatro dedos) até o eixo do cabo. O mínimo cai rente aos nós e a 3,5 cm para
+ // o lado da palma -- rms de 11 mm, com a pior falange a 15 mm. Os valores anteriores
+ // (recuar 30% e entrar 16% do comprimento do dedo) punham o cabo 2 cm ao lado da mão, com os
+ // quatro dedos igualmente longe dele a 3,3-3,9 cm: a espada passava ao lado do punho, não por dentro.
+ const palmDepth=mid.position.length(),knuckleMid=idx.position.clone().add(pink.position).multiplyScalar(.5);
+ const center=knuckleMid.clone()
+  .addScaledVector(finger,palmDepth*.05)
+  .addScaledVector(palm,palmDepth*.365);
+ // Base da espada: y = eixo do cabo, z = normal da palma, x completa (mão direita).
  const z=palm.clone().addScaledVector(axis,-palm.dot(axis)).normalize();
  const x=new THREE.Vector3().crossVectors(axis,z);
- // Eixo de enrolar das falanges: o dobradiça natural da mão é a linha dos nós, e girar um
- // dedo sobre (dedos × palma) move a ponta justamente para o lado da palma.
- const curl=finger.clone().cross(palm).normalize();
- return {axis,x,z,curl,palm,finger,center:idx.position.clone().add(heel).multiplyScalar(.5),reach:idx.position.clone().sub(heel).length()};
+ // Eixo de enrolar das falanges: a dobradiça de um dedo fechando sobre o cabo é a própria
+ // linha dos nós, então o giro que leva a ponta do dedo para a palma é (dedos × palma).
+ const curl=new THREE.Vector3().crossVectors(finger,palm).normalize();
+ return {axis,x,z,curl,palm,finger,center,knuckleWidth:width,reach:width,palmDepth,
+  axisToFinger:Math.acos(THREE.MathUtils.clamp(Math.abs(axis.dot(finger)),-1,1))};
 }
 export function createDaniel(gltf){
  const root=new THREE.Group(),model=gltf.scene;root.add(model);
@@ -74,12 +98,14 @@ export function createDaniel(gltf){
  const bones={};model.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o;});
  const {RightHand:rightHand,RightArm:rightArm,RightForeArm:rightForeArm}=bones;
  const frame=rightHand?gripFrame(rightHand):null;
- // Cabo do tamanho da palma (1,3× a linha da vida, para os quatro dedos caberem com folga).
- const sword=createBronzeSword(frame?{grip:THREE.MathUtils.clamp(frame.reach*1.3,.09,.15),blade:.56}:{});
+ // Cabo do tamanho da largura da mão: numa empunhadura de uma mão só, o punho ocupa o vão
+ // entre o mindinho e o indicador, com o pomo saindo alguns centímetros abaixo do mindinho.
+ const sword=createBronzeSword(frame?{grip:THREE.MathUtils.clamp(frame.knuckleWidth*1.35,.10,.14),blade:.56}:{});
  const tipNode=new THREE.Object3D(),midNode=new THREE.Object3D();
  if(frame){
-  // Centro do cabo sobre a linha da vida: pomo encostado no calcanhar da palma, guarda
-  // imediatamente acima dos nós, lâmina saindo por cima do indicador.
+  // O meio do cabo fica no centro da palma; a guarda sai pelo lado do indicador, o pomo pelo
+  // lado do mindinho. Como o eixo ATRAVESSA a mão, a lâmina fica a ~90° dos dedos -- é isso que
+  // faz a espada parecer empunhada em vez de espetada na ponta dos dedos.
   sword.position.copy(frame.center).addScaledVector(frame.axis,-sword.userData.grip/2);
   sword.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(frame.x,frame.axis,frame.z));
   tipNode.position.set(0,sword.userData.length,0);midNode.position.set(0,sword.userData.length*.55,0);
@@ -108,11 +134,17 @@ export function createDaniel(gltf){
     curlSetup.push({bone,prev,next:child,axis:axisLocal,target:angles[k-1]});
    }
   }
-  // O polegar não aperta em fila com os outros dedos: ele atravessa o cabo por cima, girando na
-  // base em torno da normal da palma. Enrolá-lo como os dedos o deixava aberto a 9 cm do metal,
-  // medido no frame da mão. Este eixo a mais é o que fecha o punho de verdade.
+  // O polegar fica de fora do aperto, e isso é medido, não esquecido: neste modelo o nó dele
+  // está a 60 mm da linha dos nós enquanto o polegar inteiro mede 55 mm, e com o cabo na posição
+  // correta (dentro do punho) o nó do polegar fica a 86,9 mm do eixo -- mesmo esticado na direção
+  // exata, a ponta para a 31,8 mm do cabo. Varredura em todas as rotações possíveis da base
+  // confirma: não existe ângulo que o encoste. Aproximar o cabo até o polegar custaria caro --
+  // medido, a pior falange dos quatro dedos saltaria de 19 mm para 73 mm, e a mão deixaria de
+  // segurar a espada. Então o punho fecha com quatro dedos, como uma mão que segura de fato, e o
+  // polegar acompanha a curvatura do punho sem tocar o cabo. Consertar isso exigiria um modelo
+  // com polegar mais longo ou mais alto na palma, não mais uma linha de código aqui.
   if(bones.RightHandThumb1&&frame.palm)curlSetup.push({bone:bones.RightHandThumb1,prev:rightHand,next:bones.RightHandThumb2,
-   axis:frame.palm.clone().applyQuaternion(axisIn(bones.RightHandThumb1)).normalize(),target:1.25});
+   axis:frame.palm.clone().applyQuaternion(axisIn(bones.RightHandThumb1)).normalize(),target:.85});
  }
  function applyGrip(weight){
   // O ângulo do dedo é medido pela geometria (entrada × saída na articulação), não pela
@@ -146,7 +178,7 @@ export function createDaniel(gltf){
  // 133° e o tornozelo subia 50 cm em um segundo. Restaurar antes de reaplicar é o que torna o
  // resto da pose determinístico, qualquer que seja a cobertura de trilhas do clipe.
  const posed=Object.values(bones),snapQ=posed.map(b=>b.quaternion.clone()),snapP=posed.map(b=>b.position.clone());
- let state='idle',attackTimer=0,attackCooldown=0,variant=2,guardHold=0,guardOn=false,guardLevel=0;
+ let state='idle',attackTimer=0,attackCooldown=0,variant=2,guardHold=0,guardOn=false,guardLevel=0,aimYaw=0,aimOn=false;
  const tipHistory=[];
  const q=new THREE.Quaternion(),tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();
  actions.idle.play();mixer.update(0);
@@ -263,8 +295,15 @@ export function createDaniel(gltf){
   // é o que a cidade e o duelo usam; com argumento o chamador escolhe o movimento (a IA inimiga
   // e os testes precisam comparar um golpe fixo). O retorno continua sendo o booleano de sempre:
   // true só quando o cooldown deixa bater, e é isso que sword-battle.js usa para liberar o dano.
-  swing(move){if(attackCooldown>0)return false;attackTimer=ATTACK;attackCooldown=.52;
-   variant=Number.isInteger(move)?((move%3)+3)%3:(variant+1)%3;guardHold=2.4;return true;},
+  // `aim` é o prumo (radianos, mesmo sentido do argumento dx/dz de update) para onde o corpo
+  // deve apontar. Passado, o golpe mira: o corpo gira durante o engate e chega alinhado ao
+  // contato, em vez de cortar no eixo em que por acaso estava virado. Sem o argumento o
+  // contrato antigo continua valendo -- swing() devolve o booleano de sempre.
+  swing(move,aim){if(attackCooldown>0)return false;attackTimer=ATTACK;attackCooldown=.52;
+   variant=Number.isInteger(move)?((move%3)+3)%3:(variant+1)%3;guardHold=2.4;
+   if(Number.isFinite(aim)){aimYaw=aim;aimOn=true;}
+   return true;},
+  setAim(yaw){if(Number.isFinite(yaw)){aimYaw=yaw;aimOn=true;}else aimOn=false;return aimOn;},
   get variant(){return variant;},
   set variant(v){if(Number.isInteger(v))variant=((v%3)+3)%3;return variant;},
   setGuard(on){guardOn=!!on;return guardOn;},
@@ -278,6 +317,10 @@ export function createDaniel(gltf){
     incoming.time=phase*incoming.getClip().duration;incoming.fadeIn(.14).play();state=next;
    }
    if(Math.hypot(dx,dz)>.0001){const target=Math.atan2(-dz,dx),delta=Math.atan2(Math.sin(target-root.rotation.y),Math.cos(target-root.rotation.y));root.rotation.y+=delta*Math.min(1,dt*12);}
+   // Golpe mirado: parado, o corpo gira para o alvo recebido em swing(move,aim) e chega alinhado.
+   // Com input de movimento quem manda é o jogador -- inverter isso faria o passo brigar com o
+   // auto-mira e mudaria a direção de fuga no meio do duelo.
+   else if(attackTimer>0&&aimOn){const dA=Math.atan2(Math.sin(aimYaw-root.rotation.y),Math.cos(aimYaw-root.rotation.y));root.rotation.y+=dA*Math.min(1,dt*16);}
    if(next==='swim')actions.swim.setEffectiveTimeScale(moving?1:.20);
    const swimming=next==='swim',airborne=next==='jump',attacking=attackTimer>0;
    // Golpe com os pés plantados: parado, o passo congela durante o ataque em vez de andar

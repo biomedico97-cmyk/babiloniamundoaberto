@@ -12,39 +12,90 @@ arquivo para o que isso ainda não prova.
 ## A pegada, medida no esqueleto
 
 O nó `RightHand` tem seis filhos diretos: os nós dos quatro dedos e a base do polegar. Daí sai um
-frame ortonormal e um soquete, sem suposição nenhuma sobre a orientação do osso:
+frame ortonormal e um soquete, sem suposição nenhuma sobre a orientação do osso.
+
+### O erro que a primeira versão tinha, e o que ele mostrava na tela
+
+**A lâmina saía a 40,5° da direção dos dedos.** Ninguém segura uma espada assim: isso é a mão de
+quem aponta. Na tela lia-se como espada espetada na ponta dos dedos, não empunhada — e era
+exatamente a reclamação. Medido no modelo antes da correção:
+
+| dedo | distância do nó ao eixo do cabo |
+|---|---|
+| indicador | 0,0 mm |
+| médio | 22,0 mm |
+| anelar | 38,0 mm |
+| mindinho | 44,0 mm |
+
+Só o indicador encostava no cabo, e essa distância não mudava em nenhum frame, parado ou
+golpeando: a espada estava montada torta no pulso, não solta.
+
+A causa estava na definição do eixo. O código tomava o eixo do cabo como algo entre a linha da vida
+e a junta do indicador, ou seja, **quase paralelo aos dedos**. Numa empunhadura real o cabo
+**atravessa** a palma: ele deita na prega que vai do lado do mindinho para o lado do indicador, e
+os quatro dedos fecham por cima dele. A lâmina sai perpendicular aos dedos, ~90°, não 40°.
+
+### O soquete correto, achado por varredura
+
+O eixo do cabo passou a ser a **linha dos nós** (`Index1 − Pinky`), que atravessa a palma, e a
+posição do cabo dentro da mão foi procurada numericamente em vez de estimada: para cada
+deslocamento ao longo dos dedos e ao longo da normal da palma, mediu-se a distância das falanges
+(nós 2 e 3 dos quatro dedos) até o eixo. O mínimo cai rente aos nós e a 3,5 cm para o lado da
+palma.
 
 | grandeza | valor medido |
 |---|---|
-| eixo do cabo (linha dos nós, do calcanhar ao indicador) no frame da raiz | `(0.64, 0.754, -0.146)` |
-| centro do punho no frame do pulso | `(0.003, 0.071, -0.003)` |
-| alcance punho→meio dos nós | `0.084` m |
-| braço (úmero / antebraço) | `0.2757 / 0.2766` m |
-| `RightHand` no frame da raiz | `(-0.117, 0.836, 0.241)` |
+| eixo do cabo (linha dos nós) no frame do pulso | `(0.938, 0.292, -0.184)` |
+| ângulo entre a lâmina e os dedos | **72,4°** (era 40,5°) |
+| ângulo entre a lâmina e o antebraço, parado / na guarda | 74,7° / 69,2° |
+| largura da mão (`Index1 → Pinky1`) | 0,0786 m |
+| punho até os nós (`RightHand → Middle1`) | 0,0959 m |
+| centro do cabo no frame do pulso | `(-0.0152, 0.0922, -0.0383)` |
+| punho / comprimento total da espada | 0,112 m / 0,806 m |
 
-A espada passa a ser montada em volta desse soquete: o punho mede 0,109 m, a lâmina 0,803 m no
-total, e o grupo é posicionado em `center - axis·clamp(reach·1.3, .09, .15)/2` com a base `makeBasis(x, axis, z)`.
-O punho fica então **dentro** da palma — o eixo da lâmina cruza o punho a 0,000 m de distância e os
-três pontos de contato do cabo caem a 0,022 / 0,038 / 0,044 m das superfícies da mão. Um transform
-chutado nunca daria isso; dar um `position.set` bonito é justamente o que estava errado antes.
+Resultado, agora, com o punho fechado (distância de cada falange ao eixo do cabo, e onde ela cai
+ao longo dele):
 
-Os dedos fecham por curva, não por pose. `gripFrame()` devolve `curl` (a linha dos nós no plano da
-palma) e `palm` (a normal da palma); cada falange recebe a rotação que falta para o elo atual
-alcançar o alvo, medida das **posições de mundo** de osso anterior/atual/próximo. Duas coisas que
-não funcionam e que são armadilhas fáceis:
+| dedo | nó 1 | nó 2 | nó 3 | posição ao longo do cabo |
+|---|---|---|---|---|
+| indicador | 37,9 mm | **6,4 mm** | 12,2 mm | +37 mm |
+| médio | 31,9 mm | **4,8 mm** | 19,4 mm | +7 mm |
+| anelar | 33,8 mm | **9,0 mm** | 8,5 mm | −20 mm |
+| mindinho | 37,9 mm | **13,2 mm** | 11,9 mm | −46 mm |
+
+É isso que distingue uma mão fechada de uma mão apoiada: as falanges que abraçam o cabo ficam
+entre 5 e 19 mm dele, e cada dedo ocupa um trecho diferente ao longo do cabo, do indicador ao
+mindinho — o punho inteiro cabe nos 112 mm do cabo. Os nós 1 ficam a ~35 mm porque o dedo ainda
+está saindo da palma, e é assim numa mão de verdade. Os mesmos números valem durante os três
+golpes (pior falange: 20 mm), porque a espada é filha da mão e o transform relativo não deriva.
+
+### O polegar, e por que ele fica de fora
+
+O polegar **não toca o cabo**, e isso é limite do modelo, não código faltando. Medido: o nó dele
+está a 60,0 mm da linha dos nós e o polegar inteiro mede 55,0 mm — o nó não alcança a linha por
+onde o cabo obrigatoriamente passa. Com o cabo já na posição correta, dentro do punho, o nó do
+polegar fica a 86,9 mm do eixo do cabo, de modo que **mesmo esticado na direção exata a ponta para
+a 31,8 mm dele**. Uma varredura por todas as rotações possíveis da base confirma que nenhum ângulo
+o encosta. E aproximar o cabo até o polegar sai caro: medido, a pior falange dos quatro dedos
+saltaria de 19 mm para 73 mm e a mão deixaria de segurar a espada. Então o punho fecha com quatro
+dedos, e o polegar acompanha a curvatura do punho sem tocar o metal. Mudar isso exige um modelo
+com polegar mais longo ou mais alto na palma.
+
+### Como os dedos fecham
+
+Por curva, não por pose. `gripFrame()` devolve `curl` (dedos × palma) e `palm` (normal da palma);
+cada falange recebe a rotação que falta para o elo atual alcançar o alvo, medida das **posições de
+mundo** de osso anterior/atual/próximo. Duas armadilhas que continuam valendo:
 
 * ângulo lido de `bone.quaternion.invert().multiply(child.quaternion)` — os filhos da mão no rig
   mixamo carregam ~90° de torção de bind, a conta estoura e o clamp zera a correção;
 * a terceira falange não tem osso (não existe `Index4`), então ela dobra direto pelo alvo; o resto
   é medido.
 
-O polegar aperta por um eixo próprio: a normal da palma na base do polegar, para ele atravessar o
-cabo por cima. Enrolá-lo em fila com os dedos o deixava a 9 cm do metal.
-
-Resultado do punho fechado (distância da ponta do dedo ao eixo do cabo, no frame da mão):
-indicador 0,040 · médio 0,031 · anelar 0,049 · mínimo 0,056 m, todos do lado da palma e dentro do
-vão do cabo — e os mesmos números valem no meio do golpe, porque a pega é filha da mão.
-Faltanges por si só: MCP 27°→58°, PIP 21°→89° a partir do idle semiaberto do clipe.
+Uma terceira, achada agora no próprio teste: `extractRotation(sword.matrixWorld).premultiply(hand.matrixWorld)`
+aplica a rotação do pulso **duas vezes** — o eixo da lâmina saía `(0.653, 0.536, -0.535)` em vez do
+correto `(0.938, 0.292, -0.184)`, e todas as distâncias medidas contra ele vinham erradas. O eixo no
+frame do pulso é o quaternion **local** da espada.
 
 ## O golpe
 
@@ -126,6 +177,15 @@ no GPU. `tools/render-daniel-combat.py` rasteriza no CPU a malha já poseada (sk
 triângulos de verdade, z-buffer por profundidade, soma plana) e é isso que os PNGs abaixo mostram —
 silhueta, altura da lâmina, punho sobre o cabo. Correta como leitura de pose; aproximada como
 imagem. Ver em um navegador antes de dar o movimento por aprovado.
+
+`tools/preview-daniel-empunhadura.png` — close do punho, linhas = parado, guarda, golpe 0, golpe 2;
+colunas = quatro ângulos em volta da mão. Nas duas últimas linhas os dedos aparecem cruzando a
+madeira do cabo, que é o que a mão fechada deve mostrar; o polegar fica ao lado, sem tocar, pelo
+limite medido acima. Para o close funcionar foi preciso corrigir um erro que afetava as duas
+ferramentas de exportação: `getVertexPosition()` devolve o vértico deformado **sem** a matriz mundo
+da malha, então a malha saía na escala do GLB (1,88 m) enquanto ossos e espada estavam na escala da
+raiz — o recorte em volta da mão não achava vértice nenhum e a folha do corpo inteiro desenhava o
+personagem na escala errada.
 
 `tools/preview-daniel-combat-lado.png` · `tools/preview-daniel-combat-tresquatro.png` — linhas =
 variantes 0, 1, 2; colunas = guarda, f2 (77 ms), f5 (158 ms), f8 (200 ms), f12 (283 ms), f18 (417 ms).

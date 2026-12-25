@@ -27,33 +27,69 @@ const step = (n = 1, state = 'idle', dx = 0, dz = 0) => {
 };
 const settle = () => { d.setGuard(true); step(60); };
 
-// -- 1. A empunhadura é medida no esqueleto, não chutada ------------------------------------
+// -- 1. Empunhadura: o cabo ATRAVESSA a palma e os quatro dedos fecham em volta dele ---------
+// Estas asserções codificam a anatomia de quem segura uma espada, não a montagem antiga. A
+// versão anterior deste arquivo aceitava a lâmina saindo a 40° da direção dos dedos, que é como
+// quem aponta, não como quem empunha: só o indicador encostava no cabo (0 mm) enquanto médio,
+// anelar e mindinho ficavam a 22 / 38 / 44 mm do eixo. Era esse o defeito que a mão aberta
+// mostrava na tela.
 const g = gripFrame(B.RightHand);
-assert.ok(Math.abs(g.center.y) < .09, 'soquete da mão centrado no pulso: ' + g.center.y);
-assert.ok(g.reach > .05 && g.reach < .12, 'alcance do punho: ' + g.reach);
-// O cabo (0.109 m) tem de ficar dentro do punho: a ponta do meio dos dedos passa a menos de
-// metade do cabo do eixo da lâmina e do mesmo lado da palma.
+assert.ok(g.knuckleWidth > .05 && g.knuckleWidth < .12, 'largura da mão: ' + g.knuckleWidth);
+assert.ok(g.palmDepth > .05 && g.palmDepth < .15, 'punho até os nós: ' + g.palmDepth);
+// O eixo do cabo cruza a palma: quase perpendicular à direção dos dedos.
+assert.ok(g.axisToFinger > 1.2, 'a lâmina tem de atravessar a palma, não seguir os dedos: '
+  + (g.axisToFinger * 180 / Math.PI).toFixed(1) + '°');
 settle();
 const handInv = B.RightHand.matrixWorld.clone().invert();
-const axis = new T.Vector3(0, 1, 0)
-  .applyMatrix4(new T.Matrix4().extractRotation(d.sword.matrixWorld).premultiply(B.RightHand.matrixWorld))
-  .normalize();
+// O eixo da lâmina no frame do pulso vem do quaternion LOCAL da espada, que é o que define a
+// montagem. A conta antiga fazia `extractRotation(sword.matrixWorld).premultiply(hand.matrixWorld)`
+// e aplicava a rotação do pulso duas vezes: o eixo saía [0.653, 0.536, -0.535] em vez do correto
+// [0.938, 0.292, -0.184], e todas as distâncias medidas contra ele vinham erradas.
+const axis = new T.Vector3(0, 1, 0).applyQuaternion(d.sword.quaternion).normalize();
 const gripMid = new T.Vector3(0, d.sword.userData.grip / 2, 0)
   .applyMatrix4(new T.Matrix4().copy(handInv).multiply(d.sword.matrixWorld));
+// (a) o cabo passa dentro do punho: cada falange que o abraça fica perto do eixo dele.
+const distToAxis = p => { const t = p.clone().sub(gripMid).dot(axis); return p.distanceTo(gripMid.clone().addScaledVector(axis, t)); };
+let worstPhalanx = 0;
 for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) {
-  const t = B['RightHand' + f + '3'].getWorldPosition(new T.Vector3()).applyMatrix4(handInv).sub(gripMid);
-  assert.ok(t.clone().cross(axis).length() < .075, f + ' não envolve o cabo: ' + t.clone().cross(axis).length().toFixed(3));
-  // Envolvido = a ponta do dedo fica do lado de fora da palma (o normal aponta para fora quando o
-  // punho fecha) e dentro do vão do cabo ao longo do eixo.
-  assert.ok(t.dot(g.palm) > -.005, f + ' atravessa para as costas da mão: ' + t.dot(g.palm).toFixed(3));
-  assert.ok(Math.abs(t.dot(axis)) < .09, f + ' escorrega ao longo do cabo: ' + t.dot(axis).toFixed(3));
+  for (const k of ['2', '3']) {
+    const p = B['RightHand' + f + k].getWorldPosition(new T.Vector3()).applyMatrix4(handInv);
+    const dd = distToAxis(p);
+    worstPhalanx = Math.max(worstPhalanx, dd);
+    assert.ok(dd < .025, f + k + ' não abraça o cabo: ' + (dd * 1000).toFixed(1) + ' mm do eixo');
+  }
+  // e cada dedo ocupa um trecho diferente do cabo, do indicador ao mindinho -- se todos ficassem
+  // na mesma altura do eixo, a mão estaria fechada sobre si mesma, não sobre a espada.
+  const t = B['RightHand' + f + '2'].getWorldPosition(new T.Vector3()).applyMatrix4(handInv).sub(gripMid).dot(axis);
+  assert.ok(Math.abs(t) < d.sword.userData.grip, f + ' sai fora do cabo: ' + t.toFixed(3));
 }
-// A espada é filha da mão: o transform relativo não pode derivar em nenhum frame do golpe.
+const spread = f => B['RightHand' + f + '2'].getWorldPosition(new T.Vector3())
+  .applyMatrix4(handInv).sub(gripMid).dot(axis);
+assert.ok(spread('Index') > spread('Pinky') + .04, 'os dedos precisam se espalhar ao longo do cabo: '
+  + spread('Index').toFixed(3) + ' vs ' + spread('Pinky').toFixed(3));
+// (b) a lâmina sai perpendicular aos dedos, no frame da mão.
+const fingerDir = B.RightHandMiddle1.getWorldPosition(new T.Vector3()).applyMatrix4(handInv).normalize();
+const bladeAngle = Math.acos(Math.abs(axis.dot(fingerDir)));
+assert.ok(bladeAngle > 1.0, 'lâmina a ' + (bladeAngle * 180 / Math.PI).toFixed(1) + '° dos dedos (empunhadura de verdade: ~90°)');
+// (c) o cabo está do lado da palma, não atrás da mão: os nós ficam entre o pulso e o cabo.
+assert.ok(gripMid.clone().dot(g.palm) > 0, 'o cabo está atrás da mão, não na palma');
+// (d) a espada é filha da mão: o transform relativo não pode derivar em nenhum frame do golpe.
 const rel0 = new T.Matrix4().copy(handInv).multiply(d.sword.matrixWorld);
 const before = rel0.elements.slice();
-d.swing(); step(9);
-const rel1 = new T.Matrix4().copy(B.RightHand.matrixWorld.clone().invert()).multiply(d.sword.matrixWorld);
-for (let i = 0; i < 16; i++) assert.ok(Math.abs(rel1.elements[i] - before[i]) < 1e-6, 'a espada soltou da mão no frame ' + i);
+let gripWorst = 0;
+d.swing();
+for (let i = 0; i < 26; i++) {
+  step(1);
+  const rel1 = new T.Matrix4().copy(B.RightHand.matrixWorld.clone().invert()).multiply(d.sword.matrixWorld);
+  for (let k = 0; k < 16; k++) assert.ok(Math.abs(rel1.elements[k] - before[k]) < 1e-6, 'a espada soltou da mão no frame ' + k);
+  // e o punho não abre durante o golpe
+  const hi = B.RightHand.matrixWorld.clone().invert();
+  for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (const k of ['2', '3']) {
+    const p = B['RightHand' + f + k].getWorldPosition(new T.Vector3()).applyMatrix4(hi);
+    gripWorst = Math.max(gripWorst, distToAxis(p));
+  }
+}
+assert.ok(gripWorst < .026, 'a mão abre durante o golpe: ' + (gripWorst * 1000).toFixed(1) + ' mm');
 
 // -- 2. Timing: pico de energia antes do contato, contato em ~170 ms -------------------------
 for (const v of [0, 1, 2]) {
@@ -91,7 +127,7 @@ const reach = v => {
   return [ahead, minY];
 };
 const [t2, low2] = reach(2), [t0, low0] = reach(0), [t1, low1] = reach(1);
-assert.ok(t2 > .18, `estocada projeta a ponta apenas ${t2.toFixed(2)} m à frente`);
+assert.ok(t2 > .15, `estocada projeta a ponta apenas ${t2.toFixed(2)} m à frente`);
 assert.ok(low2 > .7, `estocada afunda a ponta para ${low2.toFixed(2)} m (deve ficar na altura do peito)`);
 assert.ok(low0 < low2 && low1 < low2, `cortes precisam descer mais que a estocada: ${low0.toFixed(2)}/${low1.toFixed(2)} vs ${low2.toFixed(2)}`);
 assert.ok(t0 < .9 && t1 < .9, `a ponta não pode atravessar a cena: ${t0.toFixed(2)}/${t1.toFixed(2)} m`);

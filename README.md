@@ -284,3 +284,33 @@ o mixer não reescreve um osso cujo valor amostrado não mudou, e rotação proc
 Validação: `node tools/test-daniel-combat.mjs` e as 14 suítes de `tools/test-*.mjs` passam. Nada aqui foi visto em
 GPU — o sandbox não tem libGL/EGL/Xvfb; `tools/render-daniel-combat.py` rasteriza a malha poseada no CPU e os PNGs
 de `tools/preview-daniel-combat-*.png` são leitura de pose, não aprovação visual. Ver `ANIMACAO-1.0.md`.
+
+### V47 — o Daniel segura a espada de verdade
+
+A empunhadura da V46 estava montada errada e isso aparecia na tela como mão aberta com a espada
+espetada nos dedos. O eixo do cabo era quase paralelo aos dedos — a lâmina saía a **40,5°** deles,
+que é a mão de quem aponta, não de quem empunha. Medido antes: só o indicador encostava no cabo
+(0,0 mm) enquanto médio, anelar e mindinho ficavam a 22 / 38 / 44 mm do eixo, em todos os frames.
+
+O cabo passou a **atravessar a palma**: o eixo é a linha dos nós (`Index1 − Pinky1`), e a posição do
+cabo dentro da mão foi achada por varredura numérica, não estimada. Agora a lâmina sai a **72,4°**
+dos dedos e a ~70° do antebraço, e as falanges que abraçam o cabo ficam a 6,4 / 4,8 / 9,0 / 13,2 mm
+dele, cada dedo num trecho diferente do cabo, do indicador em +37 mm ao mindinho em −46 mm. Estável
+nos três golpes (pior falange: 20 mm).
+
+O **polegar não toca o cabo**, e é limite do modelo: o nó dele está a 60 mm da linha dos nós e o
+polegar inteiro mede 55 mm; com o cabo na posição correta, mesmo esticado na direção exata, a ponta
+para a 31,8 mm dele, e nenhuma rotação da base resolve — verificado por varredura completa.
+Aproximar o cabo até o polegar faria a pior falange dos quatro dedos saltar de 19 para 73 mm.
+Consertar isso exige um rig com polegar mais longo, não mais código.
+
+De quebra, três erros de medição que escondiam o defeito: o teste aplicava a rotação do pulso duas
+vezes ao calcular o eixo da lâmina (`premultiply` sobre uma matriz já mundial), e as duas
+ferramentas de exportação chamavam `getVertexPosition()` sem aplicar a matriz mundo da malha, então
+o personagem era desenhado na escala do GLB e o recorte do punho não achava vértice nenhum. Com
+isso corrigido, `tools/preview-daniel-empunhadura.png` mostra o close do punho com os dedos cruzando
+a madeira do cabo.
+
+Validação: `node tools/test-daniel-combat.mjs` reescrito para codificar a anatomia da empunhadura
+(lâmina perpendicular aos dedos, falanges a menos de 25 mm do eixo, dedos espalhados ao longo do
+cabo, punho que não abre durante o golpe) — e as 14 suítes passam. Nada visto em GPU.

@@ -25,7 +25,7 @@ function grab() {
   const pos = skin.geometry.attributes.position, idx = skin.geometry.index;
   for (let i = 0; i < idx.count; i += 3) {
     const tri = [];
-    for (let k = 0; k < 3; k++) { skin.getVertexPosition(idx.getX(i + k), v); tri.push(r4(v.x), r4(v.y), r4(v.z)); }
+    for (let k = 0; k < 3; k++) { skin.getVertexPosition(idx.getX(i + k), v); v.applyMatrix4(skin.matrixWorld); tri.push(r4(v.x), r4(v.y), r4(v.z)); }
     body.push(tri);
   }
   daniel.sword.traverse(o => {
