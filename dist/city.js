@@ -2,6 +2,7 @@ import {drawQuestMarkers} from './map-quests.js?v=611';
 import * as T from './vendor/three.module.js';
 import {placeModel,gateDimensions} from './original-market.js';
 import {createDatePalm} from './original-market-palms.js';
+import {createRiverWater} from './river-water.js?v=1';
 
 const XROADS=[-144,-96,-48,0,48,96,144],ZROADS=[-144,-96,-48,0,48,76];
 const RIVER=[92,124],BRIDGES=[{x:0,w:10},{x:-96,w:7}];
@@ -204,18 +205,11 @@ const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xff
   const z=side===1?92.8:123.2;box(x,-.28,z,6.5,.36,3.2,wood,false);
   for(const k of [-1,1])pole(x+k*2.7,.20,z,.11,1.03,wood);
  }
- // Subtle animated water, using the same image-based sky lighting as the city.
- let riverTex=null;
- if(typeof document!=='undefined'){
-  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d'),data=ctx.createImageData(128,128);
-  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
-   const a=x/128*Math.PI*2,b=y/128*Math.PI*2,i=(y*128+x)*4;
-   const dx=.09*Math.cos(a*5+b*3)+.055*Math.sin(a*11-b*7),dy=.115*Math.cos(b*7-a*3)+.04*Math.sin(b*13+a*5);
-   data.data.set([128+dx*127,128+dy*127,255,255],i);
-  }ctx.putImageData(data,0,0);riverTex=new T.CanvasTexture(c);riverTex.wrapS=riverTex.wrapT=T.RepeatWrapping;riverTex.repeat.set(45,7);
- }
- const waterMat=new T.MeshStandardMaterial({color:0x667b74,roughness:.34,metalness:.13,normalMap:riverTex,normalScale:new T.Vector2(.72,.72),envMapIntensity:.53});
- const river=new T.Mesh(new T.PlaneGeometry(370,32),waterMat);river.rotation.x=-Math.PI/2;river.position.set(0,-1.46,108);river.receiveShadow=true;group.add(river);
+ // Rio vivo: normais de ondulacao rolando com o fluxo, deslocamento vertical
+ // dos vertices, cintilancia do sol e espuma nas margens. Mesmo padrao de
+ // injecao de shader do tanque do palacio (pool-water v613, ja validado na
+ // GPU do jogador). Substitui o plano estatico de antes.
+ const river=createRiverWater();group.add(river);
  function boat(x,z,rot,scale,drift=false){
   const root=new T.Group();root.position.set(x,-1.31,z);root.rotation.y=rot;root.scale.setScalar(scale);group.add(root);
   const pts=[],idx=[];for(let i=0;i<=12;i++){let v=i/12*2-1,w=.68*Math.sqrt(Math.max(0,1-v*v))+.025;for(const [a,b] of [[-w,.12],[-w*.58,-.28],[w*.58,-.28],[w,.12]])pts.push(v*2.45,b,a);if(i<12)for(let k=0;k<3;k++){let j=i*4+k;idx.push(j,j+4,j+5,j,j+5,j+1);}}
@@ -313,7 +307,7 @@ const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xff
  ];
  const portals=locations.filter(l=>l.portal);
  function update(time,night,player,quality){
-  if(riverTex){riverTex.offset.x=(time*.0045)%1;riverTex.offset.y=(time*.0013)%1;}
+  river.userData.update(time,night,quality);
   for(const b of boats){b.root.position.y=-1.31+Math.sin(time*1.05+b.phase)*.035;b.root.rotation.z=Math.sin(time*.68+b.phase)*.012;if(b.drift)b.root.position.x=b.x+Math.sin(time*.035+b.phase)*5;}
   lampMat.emissiveIntensity=night*.95;
   const limit=quality==='low'?102:quality==='balanced'?150:220;
