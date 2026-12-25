@@ -416,8 +416,9 @@ vec3 haze=mix(vec3(.46,.54,.60),vec3(.19,.25,.42),night);src=mix(src,haze,1.-exp
 }`});
 post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),volume));
 const aaa=createAAA(renderer,camera,target,post,screenCam);
-const mobileSafe=matchMedia('(pointer:coarse)').matches||!renderer.extensions.has('EXT_color_buffer_float')||new URLSearchParams(location.search).get('safe')==='1';
-let directFallback=mobileSafe;
+const mobileSafe=matchMedia('(pointer:coarse)').matches;
+const compatibilitySafe=!renderer.extensions.has('EXT_color_buffer_float')||new URLSearchParams(location.search).get('safe')==='1'||new URLSearchParams(location.search).get('cinematic')!=='1';
+let directFallback=mobileSafe||compatibilitySafe;
 let sessionStarted=false,lastSaveAt=0;
 let frame=0,quality=mobileSafe?'low':getSettings().quality, active=false,yaw=0,pitch=0,keys=new Set(),last=performance.now(),fps=60,metricAt=0,steps=0,footAt=0;
 const player=new THREE.Vector3(0,0,-12.1);let groundY=0,jumpY=0,jumpClock=-1,jumpStrength=1,jumpHeld=false,jumpQueued=false,thirdPerson=getSettings().thirdPerson,daniel=null;
@@ -829,7 +830,7 @@ function newGame(){
  resetQuests();
  arcaneEnabled=false;for(const a of Object.values(arcane))a.setActive(false);updateArcaneButton();silver=20;inventory.clear();npcPurchases.clear();for(const v of Object.values(visited))v.clear();invitation=false;$('objective').textContent='';$('objective').hidden=true;
  phase=0;phaseTarget=0;lastPhase=-1;holdTime=0;$('time').textContent='Anoitecer';
- switchZone('city',initialPositions.city,0);resetPositions();wallet();enterGame();if(!mobileSafe)cinematic.start();
+ switchZone('city',initialPositions.city,0);resetPositions();wallet();enterGame();if(!mobileSafe&&!compatibilitySafe)cinematic.start();
 }
 function applyEngineSettings(s){
  quality=mobileSafe?'low':s.quality;setForgeQuality(quality);$('quality').value=quality;renderer.shadowMap.enabled=quality!=='low';renderer.shadowMap.needsUpdate=true;resize();
