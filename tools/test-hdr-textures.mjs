@@ -99,4 +99,5 @@ assert.match(engine,/hallLighting=pmrem\.fromCubemap\(cube\.texture\)/);
 assert.match(engine,/hallLighting\|\|roomLighting/,'RoomEnvironment tem de continuar como recuperação');
 assert.ok(!/roomEnv\.dispose\(\);pmrem\.dispose\(\);/.test(engine),'o PMREMGenerator precisa viver até a sonda');
 assert.match(engine,/new THREE\.WebGLCubeRenderTarget\(128/);
+assert.match(engine,/applyDithering\(scene\);\nprobePalace\(\);/,'a sonda precisa vir depois da varredura de dithering');
 console.log(`normalFromHeight 512 → ${t512.toFixed(2)}°, 1024 → ${t1024.toFixed(2)}°; latão ${brass.angleMean}° / ${brass.normalUniqueR} únicos; sonda do salão com recuperação OK`);

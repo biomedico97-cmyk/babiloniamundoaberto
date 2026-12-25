@@ -875,14 +875,17 @@ function probePalace(){
   scene.remove(cam);cube.dispose();pmrem.dispose();
  }catch(error){console.warn('Sonda do salão indisponível:',error);hallLighting=null;try{pmrem.dispose();}catch{}}
 }
-probePalace();
 // Banding fica visível nas superfícies lisas depois da curva de tone mapping; o dithering do
 // three resolve com um hash barato no fragment shader. Varredura única sobre o mundo já montado:
 // os materiais vindos de mapped() são os mesmos objetos em cache, então o palácio, a cidade, o
 // mercado e os jardins ficam cobertos de uma vez. Modelos GLB que chegam depois do carregamento
 // assíncrono mantêm o padrão do three.
 function applyDithering(root){root.traverse(o=>{for(const m of [].concat(o.material||[]))if(m&&m.isMeshStandardMaterial)m.dithering=true;});return root;}
+// Ordem importa: varrer dithering antes da sonda faz cada material compilar já com a define
+// ligada. Se a sonda vier primeiro, ela força a primeira compilação sem dithering e o three tem
+// de reconstruir o programa de tudo depois.
 applyDithering(scene);
+probePalace();
 resize();configureMenu({newGame,continue:restoreGame,resume:enterGame,saveExit:saveProgress,settings:applyEngineSettings});
 addEventListener('pagehide',()=>{if(active)saveProgress();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)saveProgress();});
