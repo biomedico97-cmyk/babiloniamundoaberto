@@ -21,7 +21,7 @@ import {loadCitizens} from './citizens.js';
 import {createOriginalMarket} from './original-market.js';
 import {createRoyalHall,palaceGround,HALL_FLOOR} from './royal-hall.js?v=50';
 import {hallShaftGLSL} from './royal-lighting.js';
-import {createCity} from './city.js?v=612';
+import {createCity} from './city.js?v=613';
 import {createCityLife,loadCityVariants} from './city-life.js';
 import {createTorch,prepareForgeFire,setForgeQuality} from './torch-fire.js?v=41';
 import {createArcaneEncounter} from './arcane-vfx.js?v=42';
@@ -216,6 +216,11 @@ const palaceGoldTex=newGold||brassTex,palaceBronzeTex=newBronze||metalTex,palace
 if(pbrBrass){const brassNormal=await new THREE.TextureLoader().loadAsync('./assets/brass-pbr/brass-normal.webp')
  .catch(error=>{console.warn('Normal do latão indisponível:',error);return null;});
  if(brassNormal){brassNormal.wrapS=brassNormal.wrapT=THREE.RepeatWrapping;brassNormal.anisotropy=texAniso;pbrBrass.normalMap.dispose();pbrBrass.normalMap=brassNormal;}}
+// Painel da Porta de Ishtar (leoes dourados em tijolo azul), arte unica do menu;
+// se o arquivo faltar, a cidade usa o painel de canvas pintado como fallback.
+const ishtarTex=await new THREE.TextureLoader().loadAsync('./assets/ishtar-lions.jpg?v=1')
+ .then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=texAniso;return t;})
+ .catch(error=>{console.warn('Painel da Porta de Ishtar indisponível:',error);return null;});
 const materialCache=new Map();
 function mapped(tex,rx,ry,roughness,metalness=0){
  const key=[tex.kind,rx,ry,roughness,metalness].join('|');if(materialCache.has(key))return materialCache.get(key);
@@ -823,7 +828,7 @@ const marketLoader=new THREE.TextureLoader();
 const clothMaps=await Promise.all(['market-weave',...Array.from({length:5},(_,i)=>'market-garment-'+i)].map(async(n,i)=>{try{const t=await marketLoader.loadAsync('./assets/'+n+'.webp');t.colorSpace=THREE.SRGBColorSpace;if(i===0){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);}else t.flipY=false;t.needsUpdate=true;return t;}catch{return null;}}));
 let originalMarket=null;try{originalMarket=await createOriginalMarket();}catch(e){console.error('Mercado original não carregou',e);}
 market=createMarket({mapped,stoneTex,blueTex,floorTex,woodTex:cedarTex,daniel,clothMaps,original:originalMarket});zonePositions.market.copy(market.spawn);scene.add(market.group);loadCitizens().then(rows=>market.registerCitizens(rows));wallet();
-city=createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex:cedarTex,brassTex,ceramicTex,assets:originalMarket?.assets||{}});
+city=createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex:cedarTex,brassTex,ceramicTex,assets:originalMarket?.assets||{},ishtarTex});
 scene.add(city.group);
 cityLife=createCityLife(city,daniel,originalMarket?.assets||{});loadCityVariants(cityLife);
 lionHunt=createLionEncounter(city.group,guardianStatues,{x:72,z:62,y:city.height(72,62)});

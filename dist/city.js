@@ -24,12 +24,47 @@ export function cityHeight(x,z){
  if(!bridge||z<84||z>132)return 0;
  return .66*Math.min(1,(z-84)/8,(132-z)/8);
 }
-export function createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex,brassTex,ceramicTex,assets={},quality='balanced'}){
+export function createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex,brassTex,ceramicTex,assets={},quality='balanced',ishtarTex=null}){
  const group=new T.Group();group.name='Babilônia — cidade e Via Processional';group.visible=false;
  let seed=82513;const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296),range=(a,b)=>a+(b-a)*rand();
  const solid=(c,r=.9,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  const adobe=mapped(stoneTex,2,2,.92),brick=mapped(stoneTex,3,2,.91),stone=mapped(marbleTex,2,2,.82),blue=mapped(blueTex,2,3,.73,.04),wood=mapped(woodTex,2,1,.9),gold=mapped(brassTex,1,1,.66,.7);
  const plaster=solid(0xb59871),dark=solid(0x36291d),roof=solid(0xa38764),earth=solid(0xae8d64),sand=solid(0xc6a57b),green=solid(0x64734a),cloth=solid(0x9c6849),boatWood=solid(0x765337,.88),linen=solid(0xc3ad87,.95);
+ // Painel da Porta de Ishtar: tijolo azul esmaltado com variacao de vidrado,
+ // fileiras de leoes dourados marchando e faixas de rosetas -- a linguagem da capa.
+ // Textura unica por face (UV 0..1 do bloco), desenhada uma vez em canvas.
+const ishtar=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+ g.fillStyle='#173a86';g.fillRect(0,0,512,512);
+ for(let row=0;row<16;row++)for(let col=0;col<9;col++){
+  const off=(row%2)*32,x=(col*64+off)%512,y=row*32,shade=(col*37+row*61)%29;
+  g.fillStyle=`rgb(${26+shade*.3|0},${58+shade},${148+shade*2})`;
+  g.fillRect(x+1,y+1,60,29);
+ }
+ for(let i=0;i<260;i++){g.fillStyle=`rgba(255,255,255,${(i%7)*.014})`;g.fillRect((i*97)%512,(i*211)%512,3,9);}
+ const rosette=(cx,cy,r)=>{g.fillStyle='#d9a441';for(let k=0;k<8;k++){const a=k*Math.PI/4;g.beginPath();g.ellipse(cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62,r*.34,r*.34,0,0,6.3);g.fill();}
+  g.beginPath();g.arc(cx,cy,r*.62,0,6.3);g.fill();g.fillStyle='#173a86';g.beginPath();g.arc(cx,cy,r*.26,0,6.3);g.fill();};
+ const lion=(cx,cy,s)=>{g.fillStyle='#e0b054';
+  g.beginPath();g.ellipse(cx,cy-14*s,26*s,12.5*s,-.05,0,6.3);g.fill();
+  g.beginPath();g.ellipse(cx-25*s,cy-22*s,10*s,9*s,0,0,6.3);g.fill();
+  g.beginPath();g.ellipse(cx-20*s,cy-27*s,4.5*s,3.5*s,0,0,6.3);g.fill();
+  for(const lx of [-19,-7,9,21])g.fillRect(cx+lx*s,cy-6*s,5*s,13*s);
+  g.fillRect(cx+25*s,cy-30*s,3*s,12*s);
+  g.fillRect(cx-34*s,cy-23*s,7*s,4*s);
+ };
+ for(const x of [51,153,255,357,459])rosette(x,34,21);
+ for(const x of [51,153,255,357,459])rosette(x,478,21);
+ g.fillStyle='#d9a441';g.fillRect(6,64,500,5);g.fillRect(6,443,500,5);g.fillRect(6,64,5,384);g.fillRect(501,64,5,384);
+ for(const cy of [176,352])for(const cx of [103,255,407])lion(cx,cy,1.32);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+})();
+const ishtarBase=ishtarTex||ishtar;
+const ishtarMat=new T.MeshStandardMaterial({map:ishtarBase,roughness:.38,metalness:.06,envMapIntensity:.55});
+// No arco (ExtrudeGeometry as UVs saem em unidades do mundo), repetir o painel
+// viria um friso de leoes em fila, como no portao real; sem textura de arte, o
+// arco usa o mesmo material dos torreoes.
+const ishtarArchMat=ishtarTex?(()=>{const t=ishtarTex.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.3,.3);return new T.MeshStandardMaterial({map:t,roughness:.38,metalness:.06,envMapIntensity:.55});})():ishtarMat;
+const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xffb35c,emissive:0xff7733,emissiveIntensity:1.5,roughness:.5});
  if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),d=g.createImageData(128,128);let n=137;
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){n=(Math.imul(n,1664525)+1013904223)>>>0;let f=.88+.12*(n/4294967296)+.05*Math.sin(x*.27)*Math.cos(y*.31);const i=(y*128+x)*4;d.data.set([Math.round(246*f),Math.round(239*f),Math.round(226*f),255],i);}
   g.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(76,54);earth.map=t;earth.bumpMap=t;earth.bumpScale=.035;}
@@ -132,9 +167,20 @@ export function createCity({mapped,stoneTex,blueTex,floorTex,marbleTex,woodTex,b
  if(gate){placeModel(gate,sector(0,80),{x:0,z:80,...gateDimensions});
   const half=(gateDimensions.width-4.5)/2;block(-(half/2+2.25),80,half,gateDimensions.depth);block(half/2+2.25,80,half,gateDimensions.depth);
  }else{
-  for(const s of [-1,1]){box(s*8.3,6.7,80,10.0,13.4,8,blue,true);for(const y of [1.2,4.1,8.6,13.15])box(s*8.3,y,84.06,10.2,.23,.25,gold);for(let i=-3;i<=3;i++)box(s*8.3+i*1.35,13.8,80,.72,.85,7.8,blue);}
-  arch(0,76,3.25,5.8,8,blue);
-  box(0,12.65,80,7.8,1.2,8,blue);
+  for(const s of [-1,1]){box(s*8.3,6.7,80,10.0,13.4,8,ishtarMat,true);for(const y of [1.2,4.1,8.6,13.15])box(s*8.3,y,84.06,10.2,.23,.25,gold);for(let i=-3;i<=3;i++)box(s*8.3+i*1.35,13.8,80,.72,.85,7.8,blue);}
+  arch(0,76,3.25,5.8,8,ishtarArchMat);
+  box(0,12.65,80,7.8,1.2,8,ishtarMat);
+ }
+ // Estandartes da Via Processional: astes com ponta de ouro e flanela vermelha
+ // de portao em portao, e braseiros acesos na praça da entrada cerimonial.
+ for(let z=-64;z<=72;z+=17)for(const s of [-1,1]){
+  pole(s*10.6,2.1,z,.09,4.2,wood);
+  box(s*10.6,4.4,z,.3,.36,.3,gold,false,true);
+  box(s*10.6,3.1,z,.06,1.7,.66,banner,false,true);
+ }
+ for(const [bx,bz] of [[-5.4,73.6],[5.4,73.6],[-5.4,86.4],[5.4,86.4]]){
+  pole(bx,.42,bz,.44,.84,gold);
+  box(bx,.95,bz,.5,.24,.5,emberMat,false,true);
  }
  for(const x of [-96,96]){for(const s of [-1,1])box(x+s*3.9,4.4,80,2.8,8.8,3.5,brick,true);arch(x,78.2,2.45,4.0,3.6,brick);box(x,7.65,80,10,.55,3.8,plaster);}
  arch(0,-165,3.6,4.8,2,brick);box(0,8.6,-164,10,.65,2.5,plaster);
