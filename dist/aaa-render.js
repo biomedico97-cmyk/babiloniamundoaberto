@@ -39,7 +39,8 @@ export function normalFromHeight(canvas){const w=canvas.width,h=canvas.height,g=
  // no canvas de 512 que o projeto usa hoje, então nenhum relevo em uso muda.
  const s=(w-1)/511*2,at=(x,y)=>p[4*(((y+h)%h)*w+(x+w)%w)]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(at(x-1,y)-at(x+1,y))*s,dy=(at(x,y+1)-at(x,y-1))*s,n=Math.hypot(dx,dy,1),i=4*(y*w+x);out.data[i]=128+127*dx/n;out.data[i+1]=128+127*dy/n;out.data[i+2]=128+127/n;out.data[i+3]=255;}ctx.putImageData(out,0,0);return new T.CanvasTexture(c);}
 export function createAAA(renderer, camera, source, volumeScene, screenCam){
- const rt=()=>new T.WebGLRenderTarget(2,2,{type:T.HalfFloatType,depthBuffer:false});const lit=rt();let history=rt(),next=rt(),valid=false;const prev=new T.Matrix4(),vp=new T.Matrix4(),inv=new T.Matrix4();const size=new T.Vector2(2,2);let lastQuality='',lastZone='';
+ const floatOK=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
+const rt=()=>new T.WebGLRenderTarget(2,2,{type:floatOK?T.HalfFloatType:T.UnsignedByteType,depthBuffer:false});const lit=rt();let history=rt(),next=rt(),valid=false;const prev=new T.Matrix4(),vp=new T.Matrix4(),inv=new T.Matrix4();const size=new T.Vector2(2,2);let lastQuality='',lastZone='';
  const vertexShader='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
  const u={current:{value:lit.texture},history:{value:history.texture},depth:{value:source.depthTexture},size:{value:size},inverseVP:{value:inv},previousVP:{value:prev},valid:{value:0},high:{value:0}};
  const mat=new T.ShaderMaterial({uniforms:u,vertexShader,depthTest:false,depthWrite:false,toneMapped:false,fragmentShader:`varying vec2 vUv;uniform sampler2D current,history,depth;uniform vec2 size;uniform mat4 inverseVP,previousVP;uniform float valid,high;

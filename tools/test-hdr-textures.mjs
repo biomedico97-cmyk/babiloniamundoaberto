@@ -50,7 +50,7 @@ assert.ok(!/getMaxAnisotropy\(\),4\)/.test(engine),'o cap de anisotropia 4 não 
 assert.match(engine,/normalMap\.anisotropy=texAniso/);
 assert.match(engine,/scene\.environmentIntensity=indoor\?/,'a intensidade externa recalibrada não pode valer para o salão');
 assert.match(engine,/applyDithering\(scene\)/);
-assert.match(engine,/aaa-render\.js\?v=616/);
+assert.match(engine,/aaa-render.js\?v=617/);
 
 // 5. Os mapas do palácio saírem achatados foi o defeito que motivou o re-bake.
 const m=JSON.parse(readFileSync('dist/assets/royal-pbr/measure.json','utf8'));
@@ -78,7 +78,7 @@ globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>({
  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}),
  putImageData(img){captured=img;},
 })})};
-const {normalFromHeight}=await import('../dist/aaa-render.js?v=616');
+const {normalFromHeight}=await import('../dist/aaa-render.js?v=617');
 function fakeCanvas(w){return {width:w,height:w,getContext:()=>({getImageData:(x,y,ww,hh)=>({data:heightField(ww,hh),width:ww,height:hh})})};}
 function tilt(w){captured=null;normalFromHeight(fakeCanvas(w));const d=captured.data;let s=0;for(let i=0;i<d.length;i+=4)s+=Math.atan(Math.hypot((d[i]-128)/127,(d[i+1]-128)/127));return 180/Math.PI*s/(d.length/4);}
 const t512=tilt(512),t1024=tilt(1024);

@@ -3,7 +3,7 @@ import {createLionEncounter,createQuestBeacon} from './lion-hunt.js';
 import {createSoldierBattle} from './sword-battle.js';
 import {createControls} from './controls.js?v=543';
 import {createMultiplayer} from './multiplayer.js';
-import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js?v=616';
+import {createAAA,radianceSky,normalFromHeight} from './aaa-render.js?v=617';
 import {createCinematic} from "./cinematic.js?v=545";
 import * as THREE from './vendor/three.module.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
@@ -382,7 +382,11 @@ const lamps=[];for(const side of [-1,1])for(const z of [-15,0,15]){
  lamps.push(createTorch(scene,x,2.78,z,{width:.58,height:.90,power:25,range:7,seed:lamps.length*2.71}));
 }
  // Depth-aware volumetric ray integration and cinematic color grading.
-const target=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType,depthBuffer:true});target.depthTexture=new THREE.DepthTexture(2,2,THREE.UnsignedIntType);
+ // Half-float render targets need EXT_color_buffer_float (or EXT_color_buffer_half_float).
+ // Without it the framebuffer is incomplete and the whole cinematic path draws black,
+ // which is why ?cinematic=1 showed only the HUD on some GPUs. Degrade to 8-bit.
+const floatOK=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
+const target=new THREE.WebGLRenderTarget(2,2,{type:floatOK?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:true});target.depthTexture=new THREE.DepthTexture(2,2,THREE.UnsignedIntType);
 const post=new THREE.Scene(),screenCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const volume=new THREE.ShaderMaterial({toneMapped:false,depthTest:false,depthWrite:false,uniforms:{colorMap:{value:target.texture},depthMap:{value:target.depthTexture},invProjection:{value:new THREE.Matrix4()},cameraWorld:{value:new THREE.Matrix4()},night:{value:0},underwater:{value:0},poolEnabled:{value:0},hallSunStrength:{value:0},poolLightDir:poolLighting.direction,poolLightColor:poolLighting.color,poolLightPower:poolLighting.power,density:{value:1},time:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`varying vec2 vUv;uniform sampler2D colorMap,depthMap;uniform mat4 invProjection,cameraWorld;uniform float night,density,time,underwater,poolEnabled,poolLightPower,hallSunStrength;uniform vec3 poolLightDir,poolLightColor;
 ${poolLightGLSL}
@@ -433,7 +437,7 @@ const mobileSafe=matchMedia('(pointer:coarse)').matches;
 const compatibilitySafe=!renderer.extensions.has('EXT_color_buffer_float')||new URLSearchParams(location.search).get('safe')==='1'||new URLSearchParams(location.search).get('cinematic')!=='1';
 let directFallback=mobileSafe||compatibilitySafe;
 let sessionStarted=false,lastSaveAt=0;
-let frame=0,quality=mobileSafe?'low':getSettings().quality, active=false,yaw=0,pitch=0,keys=new Set(),last=performance.now(),fps=60,metricAt=0,steps=0,footAt=0;
+let frame=0,quality=mobileSafe?'low':getSettings().quality, active=false,yaw=0,pitch=0,keys=new Set(),last=performance.now(),fps=60,metricAt=0,steps=0,footAt=0,aaaProbe=false;
 const player=new THREE.Vector3(0,0,-12.1);let groundY=0,jumpY=0,jumpClock=-1,jumpStrength=1,jumpHeld=false,jumpQueued=false,thirdPerson=getSettings().thirdPerson,daniel=null;
 const danielPromise=loadDaniel('./assets/daniel.glb').then(actor=>{daniel=actor;scene.add(actor.root);actor.root.position.copy(player);renderer.shadowMap.needsUpdate=true;}).catch(e=>{console.warn('Daniel não carregou',e);thirdPerson=false;$('camera-mode').textContent='Câmera: 1ª';$('camera-mode').disabled=true;});
 const jumpCurve=await fetch('./assets/jump-curve.json').then(r=>r.json()).catch(()=>({duration:1,heights:[0,.6,1,.6,0]}));
@@ -787,7 +791,7 @@ function animate(now){requestAnimationFrame(animate);let elapsed=Math.max(.001,(
  volume.uniforms.poolEnabled.value=zone==='palace'?1:0;volume.uniforms.hallSunStrength.value=zone==='palace'?daylight.dayLight/3:0;
  water.userData.update?.(dt,lifeTime,daylight.night,quality);
  cinematic.update(dt);camera.updateMatrixWorld();if(zone==='city'){city.update(lifeTime,daylight.night,player,quality);cityLife?.update(dt,lifeTime,daylight.night,player,quality,social.active||callNpc);if(lionHunt){const cm=currentMission();lionHunt.setMode(cm?.id==='lion-hunt'?(cm.step>=4?'captured':'prowling'):'hidden');lionHunt.update(lifeTime,player);}if(questBeacon){const qt=questTarget();questBeacon.update(lifeTime,qt,qt?city.height(qt.x,qt.z):0);}soldierBattle?.update(dt,lifeTime,player,jumpY);if(frame%9===0&&quality!=='low'&&cityLife?.visibleCount)renderer.shadowMap.needsUpdate=true;if(Math.hypot(sun.target.position.x-player.x,sun.target.position.z-player.z)>7){sun.target.position.set(Math.round(player.x/7)*7,0,Math.round(player.z/7)*7);sun.position.copy(lightDir).multiplyScalar(40).add(sun.target.position);renderer.shadowMap.needsUpdate=true;}if(frame%10===0){city.drawMap($('minimap'),player,yaw);if(!$('city-map-dialog').hidden)city.drawMap($('city-map-canvas'),player,yaw,true);}}if(zone!=='city')soldierBattle?.hideHud();if(zone==='palace'&&royalHall){royalHall.update(lifeTime,daylight.night,torchAmount,player);for(const npc of [noblewoman,nobleman].filter(Boolean)){npc.update(dt,player,quality,social.active===npc||callNpc===npc);if(frame%5===0&&quality!=='low')renderer.shadowMap.needsUpdate=true;}}if(zone==='gardens')garden.update(lifeTime,skyState(phase).night,torchAmount);if(zone==='market'){market.update(dt,lifeTime,daylight.night,torchAmount,player,quality,social.active||callNpc);if(frame%12===0)renderer.shadowMap.needsUpdate=true;}arcane[zone]?.update(dt,lifeTime,player);updateSocial();updateAmbience();volume.uniforms.time.value=now*.001;volume.uniforms.invProjection.value.copy(camera.projectionMatrixInverse);volume.uniforms.cameraWorld.value.copy(camera.matrixWorld);
- function drawFrame(){if(directFallback||(quality==='low'&&zone!=='palace'&&!underwater)){aaa.reset();renderer.render(scene,camera);}else{renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);aaa.render(quality,zone);}}
+ function drawFrame(){if(directFallback||(quality==='low'&&zone!=='palace'&&!underwater)){aaa.reset();renderer.render(scene,camera);}else{renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);aaa.render(quality,zone);if(!aaaProbe){aaaProbe=true;const gl=renderer.getContext(),err=gl.getError();if(err===gl.INVALID_FRAMEBUFFER_OPERATION){directFallback=true;aaa.reset();console.warn('Caminho cinematográfico indisponível nesta GPU (framebuffer incompleto); usando renderização direta.');renderer.render(scene,camera);}}}}
  try{drawFrame();splatPilot?.afterRender();}catch(error){splatPilot?.fallback();directFallback=true;console.warn('Renderização direta de recuperação',error);renderer.setRenderTarget(null);drawFrame();}renderer.shadowMap.autoUpdate=false;
  const npc=active?socialNearest():null,l=active?near():null;questHUD(zone,player,active&&!cinematic.active);const questReady=questNear(zone,player),qt=questTarget();$('hint').hidden=(!npc&&!l&&!questReady)||!$('journal').hidden;
  if(questReady&&qt)$('hint').textContent=(matchMedia('(pointer:coarse)').matches?'Toque em Concluir objetivo · ':'E · ')+qt.label;
