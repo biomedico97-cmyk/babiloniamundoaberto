@@ -69,7 +69,7 @@ const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xff
  if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),d=g.createImageData(128,128);let n=137;
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){n=(Math.imul(n,1664525)+1013904223)>>>0;let f=.88+.12*(n/4294967296)+.05*Math.sin(x*.27)*Math.cos(y*.31);const i=(y*128+x)*4;d.data.set([Math.round(246*f),Math.round(239*f),Math.round(226*f),255],i);}
   g.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(76,54);earth.map=t;earth.bumpMap=t;earth.bumpScale=.035;}
- const roads=mapped(floorTex,4,2,.94),pave=mapped(floorTex,2,2,.95),unit=new T.BoxGeometry(1,1,1),cy=new T.CylinderGeometry(1,1,1,12),batches=new Map(),dummy=new T.Object3D(),blocks=[],mapBuildings=[],trees=[],boats=[];
+ const roads=mapped(floorTex,4,2,.94),pave=mapped(floorTex,2,2,.95),unit=new T.BoxGeometry(1,1,1),cy=new T.CylinderGeometry(1,1,1,12),batches=new Map(),dummy=new T.Object3D(),blocks=[],bakeBoxes=[],mapBuildings=[],trees=[],boats=[];
  const sectors=new Map(),sectorSize=48;
  function sector(x,z){const k=Math.floor(x/sectorSize)+':'+Math.floor(z/sectorSize);let s=sectors.get(k);if(!s){s=new T.Group();s.name='Quarteirão '+k;sectors.set(k,s);group.add(s);}return s;}
  const cells=new Map(),cellSize=12;
@@ -79,8 +79,9 @@ const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xff
  }
  function put(g,m,x,y,z,a,b,c,rx=0,ry=0,rz=0,cast=true,color=null){
   const s=Math.max(a,c)>75?group:sector(x,z),key=s.id+'|'+g.uuid+'|'+m.uuid+'|'+cast;let batch=batches.get(key);
-  if(!batch)batches.set(key,batch={s,g,m,cast,matrices:[],colors:[]});
-  dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(a,b,c);dummy.updateMatrix();batch.matrices.push(dummy.matrix.clone());batch.colors.push(color);
+  if(!batch)batches.set(key,batch={s,g,m,cast,matrices:[],colors:[],ao:[]});
+  dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(a,b,c);dummy.updateMatrix();batch.matrices.push(dummy.matrix.clone());batch.colors.push(color);batch.ao.push({x,z,top:y+b/2});
+  if(b>.2&&a*b*c>.02)bakeBoxes.push({x,z,hw:a/2,hd:c/2,top:y+b/2});
  }
  function box(x,y,z,w,h,d,m=adobe,collision=false,cast=true,color=null){put(unit,m,x,y,z,w,h,d,0,0,0,cast,color);if(collision)block(x,z,w,d);}
  function pole(x,y,z,r,h,m=wood){put(cy,m,x,y,z,r,h,r);}
@@ -290,9 +291,59 @@ const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xff
  for(let z=-138;z<78;z+=18)for(const s of [-1,1]){const x=s*7.8;box(x,.18,z,.65,.36,.65,stone,true);pole(x,.8,z,.085,1.28,gold);pole(x,1.47,z,.24,.15,gold);put(lampGeo,lampMat,x,1.61,z,.085,.115,.085);}
  // Instantiate repeated static geometry by material and district, enabling
  // view-frustum culling and a bounded number of draw calls on mobile.
+ // Iluminacao assada (a tecnica dos jogos Three.js sem engine, tipo The Floor
+ // Is Lava): oclusao de ceu pre-computada uma vez no load. Cada caixa recebe um
+ // fator de sombra pelas vizinhas mais altas e proximas; o chao recebe um splat
+ // de cinza no mesmo calculo. Custo por frame: zero -- e cor, nao shader.
+ const bakeGrid=new Map();
+ for(const bb of bakeBoxes)for(let gx=Math.floor((bb.x-bb.hw)/8);gx<=Math.floor((bb.x+bb.hw)/8);gx++)for(let gz=Math.floor((bb.z-bb.hd)/8);gz<=Math.floor((bb.z+bb.hd)/8);gz++){const k=gx+':'+gz;let l=bakeGrid.get(k);if(!l)bakeGrid.set(k,l=[]);l.push(bb);}
+ let queryStamp=0;
+ function bakeOcc(px,pz,topY,radius=8.5){
+  queryStamp++;let occ=0;
+  const g0x=Math.floor((px-radius)/8),g1x=Math.floor((px+radius)/8),g0z=Math.floor((pz-radius)/8),g1z=Math.floor((pz+radius)/8);
+  for(let gx=g0x;gx<=g1x;gx++)for(let gz=g0z;gz<=g1z;gz++){
+   const l=bakeGrid.get(gx+':'+gz);if(!l)continue;
+   for(const bb of l){
+    if(bb.st===queryStamp)continue;bb.st=queryStamp;
+    const hgt=bb.top-topY;if(hgt<=.15)continue;
+    const dx=Math.max(0,Math.abs(px-bb.x)-bb.hw),dz=Math.max(0,Math.abs(pz-bb.z)-bb.hd);
+    if(dx>=radius||dz>=radius)continue;
+    const d=Math.hypot(dx,dz);if(d>=radius)continue;
+    const side=Math.max(bb.hw,bb.hd);
+    occ+=(hgt/(1.4+hgt))*(side/(1.8+side))*Math.pow(1-d/radius,1.5);
+   }
+  }
+  return Math.min(1,occ*.42);
+ }
+ const bakeColor=new T.Color();
  for(const b of batches.values()){
   const inst=new T.InstancedMesh(b.g,b.m,b.matrices.length);inst.castShadow=b.cast;inst.receiveShadow=true;
-  b.matrices.forEach((m,i)=>{inst.setMatrixAt(i,m);if(b.colors[i])inst.setColorAt(i,b.colors[i]);});inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();b.s.add(inst);
+  const skipAO=b.m.emissive&&b.m.emissiveIntensity>0;
+  b.matrices.forEach((m,i)=>{
+   inst.setMatrixAt(i,m);
+   let c0=b.colors[i];
+   if(!skipAO&&b.ao[i]){
+    const shade=Math.max(.62,1-bakeOcc(b.ao[i].x,b.ao[i].z,b.ao[i].top));
+    c0=c0?bakeColor.copy(c0).multiplyScalar(shade):bakeColor.setScalar(shade);
+   }
+   if(c0)inst.setColorAt(i,c0);
+  });
+  inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();b.s.add(inst);
+ }
+ {
+  const S=384,cv=document.createElement('canvas');cv.width=cv.height=S;
+  const bg=cv.getContext('2d'),img2=bg.createImageData(S,S),pd=img2.data;
+  for(let ty=0;ty<S;ty++){
+   const z=-174+(ty+.5)/S*358;
+   for(let tx=0;tx<S;tx++){
+    const x=-185+(tx+.5)/S*370,o=(ty*S+tx)*4;
+    const v=(z>91.7&&z<124.3)?255:Math.max(168,255-bakeOcc(x,z,.3,8.5)*255*.78);
+    pd[o]=pd[o+1]=pd[o+2]=v;pd[o+3]=255;
+   }
+  }
+  bg.putImageData(img2,0,0);
+  const splat=new T.Mesh(new T.PlaneGeometry(370,358),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,blending:T.MultiplyBlending,depthWrite:false,toneMapped:false}));
+  splat.rotation.x=-Math.PI/2;splat.position.set(0,.046,5);splat.renderOrder=1;group.add(splat);
  }
  function free(x,z){
   if(Math.abs(x)>176||z<-174||z>183)return false;
