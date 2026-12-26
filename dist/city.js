@@ -64,7 +64,7 @@ const ishtarMat=new T.MeshStandardMaterial({map:ishtarBase,roughness:.38,metalne
 // No arco (ExtrudeGeometry as UVs saem em unidades do mundo), repetir o painel
 // viria um friso de leoes em fila, como no portao real; sem textura de arte, o
 // arco usa o mesmo material dos torreoes.
-const ishtarArchMat=ishtarTex?(()=>{const t=ishtarTex.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.3,.3);return new T.MeshStandardMaterial({map:t,roughness:.38,metalness:.06,envMapIntensity:.55});})():ishtarMat;
+const ishtarArchMat=ishtarTex?(()=>{const t=ishtarTex.clone();t.needsUpdate=true;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(.3,.3);return new T.MeshStandardMaterial({map:t,roughness:.38,metalness:.06,envMapIntensity:.55});})():ishtarMat;
 const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xffb35c,emissive:0xff7733,emissiveIntensity:1.5,roughness:.5});
  if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),d=g.createImageData(128,128);let n=137;
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){n=(Math.imul(n,1664525)+1013904223)>>>0;let f=.88+.12*(n/4294967296)+.05*Math.sin(x*.27)*Math.cos(y*.31);const i=(y*128+x)*4;d.data.set([Math.round(246*f),Math.round(239*f),Math.round(226*f),255],i);}
