@@ -3,6 +3,7 @@ import * as T from './vendor/three.module.js';
 import {placeModel,gateDimensions} from './original-market.js';
 import {createDatePalm} from './original-market-palms.js';
 import {createRiverWater} from './river-water.js?v=1';
+import {createLavaFloor,createEmbers} from './lava-floor.js?v=1';
 
 const XROADS=[-144,-96,-48,0,48,96,144],ZROADS=[-144,-96,-48,0,48,76];
 const RIVER=[92,124],BRIDGES=[{x:0,w:10},{x:-96,w:7}];
@@ -14,7 +15,7 @@ const LOTS=[
  {x:-24,z:-72,w:36,d:36,name:'Arquivo dos Escribas',kind:'future',text:'Área reservada para a biblioteca, escribas e futuras missões.'},
  {x:-72,z:-120,w:36,d:37,name:'Quartel Real',kind:'future',text:'Área reservada para a guarnição e treinamento dos soldados.'},
  {x:72,z:-72,w:36,d:36,name:'Templo de Marduk',kind:'future',text:'Área reservada para o templo e sua praça cerimonial.'},
- {x:-72,z:24,w:36,d:36,name:'Praça do Povo',kind:'future',text:'Praça para encontros, eventos e missões futuras.'},
+ {x:-72,z:24,w:36,d:36,name:'Praça do Povo',kind:'future',text:'A Fenda de Fogo abriu-se no centro da praça; atravesse pelas pedras de basalto e não caia no magma.'},
  {x:72,z:62,w:36,d:23,name:'Armazéns do Porto',kind:'future',text:'Área destinada aos armazéns e atividades do porto fluvial.'},
  {x:120,z:-24,w:36,d:36,name:'Bairro dos Artesãos',kind:'future',text:'Espaço reservado para oficinas e artesãos.'}
 ];
@@ -253,6 +254,39 @@ const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xff
   // Four corner planters make the reserved plots visually integrated.
   for(const s of [-1,1])for(const q of [-1,1]){box(l.x+s*(l.w/2-2),.20,l.z+q*(l.d/2-2),1.4,.4,1.4,stone,true);}
  }
+ // A Fenda de Fogo na Praca do Povo: lago de magma rebaixado, borda de pedra
+ // com colisao e passarela de basalto com guias -- ninguem nada em magma.
+ // Mesma injecao de shader do rio e do tanque (padrao v613/lava v1).
+ let lavaFX=null;
+ {
+  const lx=-72,lz=24,R=8.4;
+  const pitFloor=new T.Mesh(new T.CircleGeometry(R+.2,40),new T.MeshStandardMaterial({color:0x15100c,roughness:.95}));
+  pitFloor.rotation.x=-Math.PI/2;pitFloor.position.set(lx,-1.16,lz);pitFloor.receiveShadow=true;sector(lx,lz).add(pitFloor);
+  const lava=createLavaFloor();
+  const lake=new T.Mesh(new T.CircleGeometry(R-.15,40),lava.mat);
+  lake.rotation.x=-Math.PI/2;lake.position.set(lx,-1.05,lz);sector(lx,lz).add(lake);
+  const wall=new T.Mesh(new T.CylinderGeometry(R+.2,R+.2,1.34,40,1,true),new T.MeshStandardMaterial({color:0x1d1611,roughness:.92,side:T.BackSide}));
+  wall.position.set(lx,-.5,lz);sector(lx,lz).add(wall);
+  // Borda visual de pedra (sem colisao propria); a trancinha real e feita por
+  // dois colisores de quadrante INVISIVEIS mais largos que o lago, que fecham
+  // tudo fora da passarela -- inclusive as diagonais que um anel reto deixaria
+  // escorrer. Corredor livre: |z| menor que ~1,0 no eixo da passarela.
+  for(const s of [-1,1]){box(lx,.26,lz+s*7.8,14.4,.52,1.3,stone,false);box(lx,1.06,lz+s*7.8,14.9,.14,1.7,dark,false,false);}
+  for(const s of [-1,1])for(const q of [-1,1]){box(lx+s*7.8,.26,lz+q*4.58,1.3,.52,6.44,stone,false);box(lx+s*7.8,1.06,lz+q*4.58,1.7,.14,6.94,dark,false,false);}
+  for(const s of [-1,1])for(const q of [-1,1])box(lx+s*7.15,.30,lz+q*7.15,1.9,.60,1.9,stone,false);
+  // Colisores invisiveis em escada colada no circulo do lago (validado por
+  // varredura: zero vazamentos fora da passarela; a parede invisivel chega a
+  // no maximo ~0,7m alem da borda e desaparece por r~9,6).
+  for(const s of [-1,1])for(const [x0,x1,zt] of [[-8.4,-6.6,5.14],[-6.6,-4.9,6.76],[-4.9,-3.0,7.79],[-3.0,-1.4,8.22],[-1.4,1.4,8.34],[1.4,3.0,8.22],[3.0,4.9,7.79],[4.9,6.6,6.76],[6.6,8.4,5.14]])
+   block(lx+(x0+x1)/2,lz+s*(1.36+zt)/2,x1-x0,zt-1.36);
+  // Passarela de basalto (sem colisao, ao nivel da praca) com guias finas.
+  for(let i=0;i<6;i++)box(lx-9.7+i*3.88,.07,lz,3.6,.14,2.3,i%2?stone:dark,false,false);
+  box(lx,.18,lz-1.28,15.6,.36,.16,stone,true);box(lx,.18,lz+1.28,15.6,.36,.16,stone,true);
+  // Luz do magma pulsante e brasas subindo.
+  const lavaLight=new T.PointLight(0xff6a22,1.9,30,2);lavaLight.position.set(lx,1.6,lz);group.add(lavaLight);
+  const embers=createEmbers();const emberPts=new T.Points(embers.geo,embers.mat);emberPts.position.set(lx,-.8,lz);group.add(emberPts);
+  lavaFX={u:lava.uLavaTime,light:lavaLight,embers};
+ }
  // O grande zigurate (Etemenanki) no recinto reservado: a silhueta que domina o
  // horizonte norte, como na capa do menu. Sete corpos em tijolo cru alternando
  // tom, espinha central de degraus na fachada sul e santuario de tijolo azul com
@@ -361,6 +395,17 @@ const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xff
   river.userData.update(time,night,quality);
   for(const b of boats){b.root.position.y=-1.31+Math.sin(time*1.05+b.phase)*.035;b.root.rotation.z=Math.sin(time*.68+b.phase)*.012;if(b.drift)b.root.position.x=b.x+Math.sin(time*.035+b.phase)*5;}
   lampMat.emissiveIntensity=night*.95;
+  if(lavaFX){
+   lavaFX.u.value=time;
+   lavaFX.light.intensity=(night>.5?2.5:1.9)+Math.sin(time*2.3)*.35+Math.sin(time*5.7)*.2;
+   const p=lavaFX.embers.geo.attributes.position.array,b=lavaFX.embers.base,ph2=lavaFX.embers.ph;
+   for(let i=0;i<lavaFX.embers.count;i++){
+    p[i*3]=b[i][0]+Math.sin(time*.7+ph2[i])*.25;
+    p[i*3+1]=((time*.55+ph2[i])%3.2);
+    p[i*3+2]=b[i][1]+Math.cos(time*.6+ph2[i]*1.3)*.25;
+   }
+   lavaFX.embers.geo.attributes.position.needsUpdate=true;
+  }
   const limit=quality==='low'?102:quality==='balanced'?150:220;
   for(const [key,s] of sectors){const [ix,iz]=key.split(':').map(Number);s.visible=Math.hypot((ix+.5)*sectorSize-player.x,(iz+.5)*sectorSize-player.z)<limit+sectorSize*.9;}
  }
@@ -380,6 +425,7 @@ const banner=solid(0x8c3232,.85),emberMat=new T.MeshStandardMaterial({color:0xff
    if(expanded){ctx.fillStyle='#202b25';ctx.font='bold 10px system-ui';ctx.textAlign='center';const words=l.name.split(' '),lines=[];let line='';for(const word of words){if((line+' '+word).length>18&&line){lines.push(line);line=word;}else line=(line+' '+word).trim();}if(line)lines.push(line);lines.forEach((t,i)=>ctx.fillText(t,px(l.x),pz(l.z)+(i-(lines.length-1)/2)*11,Math.max(31,l.w*scale-2)));}}
   ctx.fillStyle='#24466a';rect(0,80,20,6,'#24466a');
   rect(24,-120,30,30,'#cdb488');rect(24,-120,23,23,'#dcc79b');rect(24,-120,15.6,15.6,'#ecdcb0');rect(24,-120,7.5,7.5,'#3e5a8c');
+  ctx.fillStyle='#ffb041';ctx.beginPath();ctx.arc(px(-72),pz(24),Math.max(4,8.4*scale),0,6.3);ctx.fill();ctx.fillStyle='#8c2f0e';ctx.beginPath();ctx.arc(px(-72),pz(24),Math.max(2.5,5.4*scale),0,6.3);ctx.fill();
   if(expanded){ctx.fillStyle='#fff5d9';ctx.textAlign='center';ctx.font='bold 11px system-ui';ctx.fillText('E U F R A T E S',px(45),pz(108));}
   drawQuestMarkers(ctx,px,pz,expanded);ctx.save();ctx.translate(px(player.x),pz(player.z));ctx.rotate(-yaw);ctx.fillStyle='#fff9d4';ctx.strokeStyle='#152820';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
  }
