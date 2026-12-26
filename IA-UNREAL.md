@@ -127,6 +127,43 @@ Em `.vscode/mcp.json`. O bloco `inputs` faz o VS Code pedir o token uma vez e gu
 
 Qualquer cliente que fale **Streamable HTTP** e aceite header customizado funciona com a mesma URL e header (modelos locais que falem MCP incluídos). Se o seu não manda headers, use a Rota B. Mantenha **Require Capability Token** ligado.
 
+### Antigravity (Google)
+
+O Antigravity lê servidores MCP de um `mcp_config.json` — global em `~/.gemini/config/mcp_config.json` (no Windows, `%userprofile%\.gemini\config\mcp_config.json`) ou por workspace em `<projeto>/.agents/mcp_config.json`. Pela interface do IDE: painel do agente, **… › MCP Servers › Manage MCP Servers › View raw config**. Depois de salvar, clique **Refresh** para o servidor aparecer ativo. Documentação: [antigravity.google/docs/mcp](https://antigravity.google/docs/mcp).
+
+Se o EngineWire aparecer na MCP Store do Antigravity, instale por lá; senão, edite o config bruto. Atenção ao detalhe que quebra conexões copiadas de outros clientes: **para HTTP, a chave do Antigravity é `serverUrl`** — `url` e `httpUrl` não são aceitos.
+
+**Rota A — HTTP direto no editor** (mesma URL e header dos outros clientes):
+
+```json
+{
+  "mcpServers": {
+    "unreal-engine": {
+      "serverUrl": "http://127.0.0.1:3000/mcp",
+      "headers": { "X-MCP-Capability-Token": "<token>" }
+    }
+  }
+}
+```
+
+**Rota B — stdio com o pacote npm** (sobrevive a reinícios do editor; o Antigravity inicia o relay sozinho):
+
+```json
+{
+  "mcpServers": {
+    "unreal-engine": {
+      "command": "npx",
+      "args": ["-y", "unreal-engine-mcp-server"],
+      "env": { "UE_PROJECT_PATH": "C:/Caminho/Para/SeuProjeto" }
+    }
+  }
+}
+```
+
+No Windows, se o `npx` não iniciar direto: `"command": "cmd"` e `"args": ["/c", "npx", "-y", "unreal-engine-mcp-server"]`.
+
+Notas: prefira o config por workspace (`.agents/mcp_config.json` dentro do projeto Unreal) para não valer para todo projeto; o token fica em texto plano no JSON — mesmo aviso de senha do resto do guia. Instalado, o agente do Antigravity passa a listar a tool `unreal` e a contar na barra de status do editor.
+
 ### Rota B — Claude Desktop e clientes que só iniciam programas
 
 Node.js 20.19+. Em `claude_desktop_config.json` (ou equivalente do seu cliente):
